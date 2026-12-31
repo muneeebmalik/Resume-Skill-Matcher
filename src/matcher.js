@@ -118,7 +118,7 @@ function extractSkills(text = "") {
   for (const [skill, aliases] of Object.entries(SKILL_ALIASES)) {
     const hit = aliases.some((alias) => {
       const needle = alias.toLowerCase();
-      if (needle.length <= 2) return haystack.includes(` ${needle} `);
+      if (/^[a-z0-9 ]+$/.test(needle)) return haystack.includes(` ${needle} `);
       return haystack.includes(needle);
     });
     if (hit) found.push(skill);
@@ -276,3 +276,72 @@ const api = {
 };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.SkillMatcher = api;
+
+/* ---- Advanced: TF-IDF semantic similarity + resume quality ---- */
+const STOPWORDS = new Set(("the a an and or of to in for with on at by is are was were be been " +
+  "i we you he she they it this that as from will would can could should have has had do does " +
+  "our your their my me us them who what when where which while into over under per etc").split(" "));
+
+function tokenize(text = "") {
+  return String(text).toLowerCase().replace(/[^a-z0-9+#. ]/g, " ").split(/\s+/)
+    .filter((w) => w.length > 2 && !STOPWORDS.has(w));
+}
+
+/** Cosine similarity over TF-IDF vectors of resume vs job description (0-100). */
+function semanticSimilarity(resumeText = "", jdText = "") {
+  const docs = [tokenize(resumeText), tokenize(jdText)];
+  if (!docs[0].length || !docs[1].length) return 0;
+  const vocab = new Map();
+  docs.forEach((doc) => new Set(doc).forEach((w) => vocab.set(w, (vocab.get(w) || 0) + 1)));
+  const vector = (doc) => {
+    const tf = new Map();
+    doc.forEach((w) => tf.set(w, (tf.get(w) || 0) + 1));
+    const vec = new Map();
+    tf.forEach((count, w) => {
+      const idf = Math.log((1 + docs.length) / (1 + vocab.get(w))) + 1;
+      vec.set(w, (count / doc.length) * idf);
+    });
+    return vec;
+  };
+  const [a, b] = docs.map(vector);
+  let dot = 0, magA = 0, magB = 0;
+  a.forEach((v, w) => { magA += v * v; if (b.has(w)) dot += v * b.get(w); });
+  b.forEach((v) => { magB += v * v; });
+  if (!magA || !magB) return 0;
+  return Math.round((dot / (Math.sqrt(magA) * Math.sqrt(magB))) * 100);
+}
+
+const ACTION_VERBS = ["built", "developed", "designed", "implemented", "improved", "led", "created",
+  "optimized", "automated", "delivered", "launched", "reduced", "increased", "managed", "integrated"];
+
+/** Resume quality audit: completeness and impact signals (0-100). */
+function resumeQuality(text = "", parsed = parseResume(text)) {
+  const lower = String(text).toLowerCase();
+  const checks = [
+    { label: "Email address present", ok: Boolean(parsed.email), weight: 10 },
+    { label: "Phone number present", ok: Boolean(parsed.phone), weight: 5 },
+    { label: "GitHub/LinkedIn link", ok: parsed.links.length > 0, weight: 10 },
+    { label: "Skills section (6+ skills)", ok: parsed.skills.length >= 6, weight: 15 },
+    { label: "Experience mentioned", ok: parsed.experienceYears > 0 || /experience|intern/.test(lower), weight: 10 },
+    { label: "Education mentioned", ok: parsed.educationRank > 0, weight: 10 },
+    { label: "Projects section", ok: /project/.test(lower), weight: 10 },
+    { label: "Quantified achievements (numbers/%)", ok: /\d+\s*%|\d+x|rs\.?\s?\d|increased|reduced/.test(lower), weight: 10 },
+    { label: "Strong action verbs", ok: ACTION_VERBS.filter((v) => lower.includes(v)).length >= 3, weight: 10 },
+    { label: "Good length (150-900 words)", ok: parsed.wordCount >= 150 && parsed.wordCount <= 900, weight: 10 },
+  ];
+  const score = checks.reduce((sum, c) => sum + (c.ok ? c.weight : 0), 0);
+  const grade = score >= 85 ? "Excellent" : score >= 70 ? "Strong" : score >= 50 ? "Average" : "Needs work";
+  return { score, grade, checks };
+}
+
+/** Full advanced analysis: parse + match + similarity + quality. */
+function analyzeFull(resumeText = "", jdText = "") {
+  const parsed = parseResume(resumeText);
+  const match = matchResume(parsed, jdText);
+  const similarity = semanticSimilarity(resumeText, jdText);
+  const quality = resumeQuality(resumeText, parsed);
+  const combined = Math.round(match.overall * 0.8 + similarity * 0.2);
+  return { parsed, match, similarity, quality, combined };
+}
+
+Object.assign(api, { semanticSimilarity, resumeQuality, analyzeFull, tokenize });

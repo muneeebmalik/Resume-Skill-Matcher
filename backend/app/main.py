@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from . import db
-from .engine import match_resume, parse_resume, rank_candidates
+from .engine import analyze_full, match_resume, parse_resume, rank_candidates
 
 
 @asynccontextmanager
@@ -22,7 +22,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="SkillMatch AI API",
     description="AI-powered resume parser and intelligent skill matching.",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -102,3 +102,9 @@ def rank(request: RankRequest) -> list[dict]:
         for c in candidates
     ]
     return rank_candidates(normalised, request.jobDescription)
+
+
+@app.post("/api/analyze")
+def analyze(request: MatchRequest) -> dict:
+    """Advanced analysis: parse + match + TF-IDF similarity + quality audit."""
+    return analyze_full(request.resumeText, request.jobDescription)

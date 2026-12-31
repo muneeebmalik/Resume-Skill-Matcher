@@ -69,3 +69,32 @@ test("suggestions mention missing skills", () => {
   const match = matchResume(parseResume(RESUME), JD);
   assert.ok(match.suggestions.some((s) => s.includes("Tailwind")));
 });
+
+const { semanticSimilarity, resumeQuality, analyzeFull } = require("../src/matcher.js");
+
+test("javascript does not falsely count as java", () => {
+  const skills = extractSkills("JavaScript and React");
+  assert.ok(skills.includes("JavaScript"));
+  assert.ok(!skills.includes("Java"));
+});
+
+test("semantic similarity higher for related texts", () => {
+  const jd = "Frontend developer React JavaScript dashboards REST API";
+  const related = semanticSimilarity("React JavaScript developer built dashboards with REST API", jd);
+  const unrelated = semanticSimilarity("Chef cooking baking restaurant kitchen food", jd);
+  assert.ok(related > unrelated);
+});
+
+test("resume quality rewards complete resumes", () => {
+  const good = resumeQuality(RESUME + "\nProjects: built app, improved speed 40%, developed APIs, designed UI, " + "word ".repeat(160));
+  const bad = resumeQuality("John\nhello");
+  assert.ok(good.score > bad.score);
+  assert.ok(good.checks.length === 10);
+});
+
+test("analyzeFull combines match, similarity and quality", () => {
+  const result = analyzeFull(RESUME, JD);
+  assert.ok(result.combined >= 0 && result.combined <= 100);
+  assert.ok(result.quality.score > 0);
+  assert.ok(result.similarity >= 0);
+});

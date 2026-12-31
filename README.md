@@ -28,6 +28,14 @@ suggestions, and candidate ranking.
 - ❌ **Missing skills + suggestions** — exactly what to learn or highlight
 - 🏆 **Candidate ranking** — add candidates, rank them against any job,
   dashboard stats, persisted locally
+- 📂 **Bulk resume upload** — drop many resumes at once, auto-rank them,
+  export the ranking as CSV
+- 🧬 **TF-IDF semantic similarity** — vector-space similarity between the
+  resume and the job description, beyond keyword skills
+- ⭐ **Resume quality audit** — 10-point checklist (contact links, quantified
+  achievements, action verbs, length…) with a grade
+- 🧩 **Job templates** — Frontend, Backend, Full-Stack, Data, ML, Mobile
+- 🖨️ **Print/PDF report + copy-to-clipboard summary**
 - 🌙 Dark mode, glassmorphism UI, mobile-friendly floating dock
 - ⚙️ **FastAPI backend** — parse/match/rank APIs, candidate CRUD,
   MongoDB Atlas or SQLite storage, Docker support
@@ -46,7 +54,7 @@ Scores support screening decisions — they do not replace human review.
 
 ```bash
 npm start          # frontend on http://localhost:8000
-npm test           # 8 unit tests for the matching engine
+npm test           # 12 unit tests for the matching engine
 
 cd backend
 pip install -r requirements.txt
@@ -68,7 +76,8 @@ backend/tests/              API tests
 
 ## Roadmap
 
-- [ ] Bulk resume upload (zip / multiple files)
+- [x] Bulk resume upload (multiple files)
+- [x] TF-IDF semantic similarity + resume quality audit
 - [ ] Semantic embeddings matching (Sentence Transformers)
 - [ ] OCR for scanned resumes
 - [ ] Recruiter accounts + saved jobs

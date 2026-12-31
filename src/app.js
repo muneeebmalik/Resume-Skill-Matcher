@@ -1,7 +1,7 @@
 "use strict";
 (function () {
   const $ = (id) => document.getElementById(id);
-  const { parseResume, matchResume, rankCandidates } = window.SkillMatcher;
+  const { parseResume, matchResume, rankCandidates, analyzeFull } = window.SkillMatcher;
 
   const SAMPLE_RESUME = `Muneeb Asif
 muneeb@example.com | +92 300 1234567
@@ -58,9 +58,9 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     const jdText = $("jdText").value.trim();
     if (!resumeText) { toast("Paste or upload a resume first"); return null; }
     if (!jdText) { toast("Paste a job description first"); return null; }
-    const parsed = parseResume(resumeText);
-    const match = matchResume(parsed, jdText);
-    latest = { parsed, match, resumeText };
+    const full = analyzeFull(resumeText, jdText);
+    const { parsed, match } = full;
+    latest = { parsed, match, resumeText, full };
 
     $("scoreText").textContent = `${match.overall}%`;
     $("scoreDonut").style.background =
@@ -76,13 +76,18 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     setBar("skillBar", "skillScore", match.skillScore);
     setBar("expBar", "expScore", match.experienceScore);
     setBar("eduBar", "eduScore", match.educationScore);
+    setBar("simBar", "simScore", full.similarity);
+    setBar("qualityBar", "qualityScore", full.quality.score);
+    $("qualityGrade").textContent = `— ${full.quality.grade} (${full.quality.score}/100)`;
+    $("qualityList").innerHTML = full.quality.checks
+      .map((c) => `<li class="${c.ok ? "ok" : ""}">${c.ok ? "✅" : "⬜"} ${c.label}</li>`).join("");
 
     chips($("matchedChips"), match.matchedSkills, "ok", "No exact skill matches");
     chips($("relatedChips"), match.relatedSkills.map((r) => `${r.skill} ← ${r.via}`), "rel", "No related skills");
     chips($("missingChips"), match.missingSkills, "miss", "Nothing missing 🎉");
     $("suggestions").innerHTML = match.suggestions.map((s) => `<li>${s}</li>`).join("");
     $("statusLine").textContent =
-      `Parsed ${parsed.wordCount} words · ${parsed.skills.length} skills · required ${match.requiredSkills.length} skills · ${match.requiredExperienceYears}+ yrs asked.`;
+      `Parsed ${parsed.wordCount} words · ${parsed.skills.length} skills · required ${match.requiredSkills.length} skills · TF-IDF similarity ${full.similarity}% · combined score ${full.combined}%.`;
     return latest;
   }
 
@@ -182,6 +187,74 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     candidates = []; saveCandidates(); renderRanking(); toast("Ranking cleared");
   });
   $("jdText").addEventListener("input", renderRanking);
+
+  const JOB_TEMPLATES = {
+    frontend: ["Frontend Developer", "Frontend Developer with 2+ years of experience. Required: React, TypeScript, Next.js, Tailwind, REST API, Git, Testing. Bachelor's degree in Computer Science. CI/CD and Docker are a plus."],
+    backend: ["Backend Developer", "Backend Developer with 3+ years of experience. Required: Node.js, Express, PostgreSQL, MongoDB, REST API, Docker, Redis, Git, Testing. Bachelor's degree required. AWS and CI/CD are a plus."],
+    fullstack: ["Full-Stack Developer", "Full-Stack Developer with 3+ years of experience. Required: JavaScript, React, Node.js, Express, MongoDB, REST API, Git, Docker. Bachelor's degree in Computer Science. TypeScript and AWS are a plus."],
+    data: ["Data Analyst", "Data Analyst with 2+ years of experience. Required: Python, SQL, Pandas, Excel, Power BI, Data Analysis. Bachelor's degree required. Tableau and Machine Learning are a plus."],
+    ml: ["ML Engineer", "ML Engineer with 3+ years of experience. Required: Python, Machine Learning, Deep Learning, PyTorch, TensorFlow, scikit-learn, Pandas, NumPy, Docker, Git. Master's degree preferred. NLP and Computer Vision are a plus."],
+    mobile: ["Mobile Developer", "Mobile Developer with 2+ years of experience. Required: Flutter, Dart, Firebase, REST API, Git, Android, iOS. Bachelor's degree required. React Native is a plus."],
+  };
+  $("jobTemplate").addEventListener("change", (e) => {
+    const template = JOB_TEMPLATES[e.target.value];
+    if (!template) return;
+    $("jobTitle").value = template[0];
+    $("jdText").value = template[1];
+    analyze(); renderRanking();
+    toast(`${template[0]} template loaded`);
+  });
+
+  $("bulkFiles").addEventListener("change", async (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    toast(`Reading ${files.length} resumes…`);
+    let added = 0;
+    for (const file of files) {
+      try {
+        const text = await readFile(file);
+        const name = parseResume(text).name || file.name.replace(/\.[^.]+$/, "");
+        candidates = candidates.filter((c) => c.name !== name);
+        candidates.push({ name, resumeText: text });
+        added += 1;
+      } catch { /* skip unreadable file */ }
+    }
+    saveCandidates(); renderRanking();
+    toast(`${added} candidates added and ranked`);
+  });
+
+  $("exportCsvBtn").addEventListener("click", () => {
+    const ranked = rankCandidates(candidates, $("jdText").value.trim() || SAMPLE_JD);
+    if (!ranked.length) { toast("No candidates to export"); return; }
+    const rows = [["Rank", "Candidate", "Score", "Verdict", "Matched Skills", "Missing Skills"],
+      ...ranked.map((c, i) => [i + 1, c.name, c.match.overall, c.match.verdict,
+        c.match.matchedSkills.join("; "), c.match.missingSkills.join("; ")])];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    link.download = "skillmatch-ranking.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    toast("Ranking exported as CSV");
+  });
+
+  $("printBtn").addEventListener("click", () => window.print());
+  $("copyReportBtn").addEventListener("click", async () => {
+    if (!latest) { toast("Analyze a resume first"); return; }
+    const { parsed, match, full } = latest;
+    const report = [
+      `SkillMatch AI Report — ${parsed.name || "Candidate"}`,
+      `Role: ${$("jobTitle").value} | Match: ${match.overall}% (${match.verdict})`,
+      `Skills ${match.skillScore}% · Experience ${match.experienceScore}% · Education ${match.educationScore}%`,
+      `TF-IDF similarity: ${full.similarity}% · Resume quality: ${full.quality.score}/100 (${full.quality.grade})`,
+      `Matched: ${match.matchedSkills.join(", ") || "none"}`,
+      `Missing: ${match.missingSkills.join(", ") || "none"}`,
+      `Suggestions: ${match.suggestions.join(" ")}`,
+    ].join("\n");
+    try { await navigator.clipboard.writeText(report); toast("Report copied"); }
+    catch { toast("Copy failed in this browser"); }
+  });
+
 
   const themeBtn = $("themeBtn");
   const applyTheme = (theme) => {

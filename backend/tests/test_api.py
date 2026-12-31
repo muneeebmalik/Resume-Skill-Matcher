@@ -63,3 +63,12 @@ def test_candidates_crud_and_rank():
 
 def test_validation():
     assert client.post("/api/parse", json={"resumeText": ""}).status_code == 422
+
+
+def test_analyze_advanced():
+    data = client.post("/api/analyze", json={"resumeText": RESUME, "jobDescription": JD}).json()
+    assert 0 <= data["similarity"] <= 100
+    assert data["quality"]["score"] > 0
+    assert len(data["quality"]["checks"]) == 10
+    assert 0 <= data["combined"] <= 100
+    assert "Java" not in data["parsed"]["skills"]  # JavaScript != Java

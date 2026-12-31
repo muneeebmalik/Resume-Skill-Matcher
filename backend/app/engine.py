@@ -29,7 +29,7 @@ def extract_skills(text: str = "") -> list[str]:
     for skill, aliases in SKILL_ALIASES.items():
         for alias in aliases:
             needle = alias.lower()
-            hit = f" {needle} " in haystack if len(needle) <= 2 else needle in haystack
+            hit = f" {needle} " in haystack if re.fullmatch(r"[a-z0-9 ]+", needle) else needle in haystack
             if hit:
                 found.append(skill)
                 break
@@ -134,3 +134,72 @@ def rank_candidates(candidates: list[dict], jd_text: str = "") -> list[dict]:
         for c in candidates
     ]
     return sorted(ranked, key=lambda c: c["match"]["overall"], reverse=True)
+
+
+STOPWORDS = set(
+    "the a an and or of to in for with on at by is are was were be been i we you he she "
+    "they it this that as from will would can could should have has had do does our your "
+    "their my me us them who what when where which while into over under per etc".split()
+)
+ACTION_VERBS = ["built", "developed", "designed", "implemented", "improved", "led", "created",
+                "optimized", "automated", "delivered", "launched", "reduced", "increased",
+                "managed", "integrated"]
+
+
+def _tokenize(text: str = "") -> list[str]:
+    words = re.sub(r"[^a-z0-9+#. ]", " ", str(text).lower()).split()
+    return [w for w in words if len(w) > 2 and w not in STOPWORDS]
+
+
+def semantic_similarity(resume_text: str = "", jd_text: str = "") -> int:
+    """TF-IDF cosine similarity between resume and job description (0-100)."""
+    import math
+    from collections import Counter
+
+    docs = [_tokenize(resume_text), _tokenize(jd_text)]
+    if not docs[0] or not docs[1]:
+        return 0
+    doc_freq = Counter()
+    for doc in docs:
+        doc_freq.update(set(doc))
+
+    def vector(doc):
+        counts = Counter(doc)
+        return {w: (c / len(doc)) * (math.log(3 / (1 + doc_freq[w])) + 1) for w, c in counts.items()}
+
+    a, b = (vector(d) for d in docs)
+    dot = sum(v * b.get(w, 0) for w, v in a.items())
+    mag = math.sqrt(sum(v * v for v in a.values())) * math.sqrt(sum(v * v for v in b.values()))
+    return round(dot / mag * 100) if mag else 0
+
+
+def resume_quality(text: str = "", parsed: dict | None = None) -> dict:
+    parsed = parsed or parse_resume(text)
+    lower = str(text).lower()
+    checks = [
+        ("Email address present", bool(parsed["email"]), 10),
+        ("Phone number present", bool(parsed["phone"]), 5),
+        ("GitHub/LinkedIn link", bool(parsed["links"]), 10),
+        ("Skills section (6+ skills)", len(parsed["skills"]) >= 6, 15),
+        ("Experience mentioned", parsed["experienceYears"] > 0 or "experience" in lower, 10),
+        ("Education mentioned", parsed["educationRank"] > 0, 10),
+        ("Projects section", "project" in lower, 10),
+        ("Quantified achievements (numbers/%)",
+         bool(re.search(r"\d+\s*%|\d+x|increased|reduced", lower)), 10),
+        ("Strong action verbs", sum(v in lower for v in ACTION_VERBS) >= 3, 10),
+        ("Good length (150-900 words)", 150 <= parsed["wordCount"] <= 900, 10),
+    ]
+    score = sum(weight for _, ok, weight in checks if ok)
+    grade = ("Excellent" if score >= 85 else "Strong" if score >= 70
+             else "Average" if score >= 50 else "Needs work")
+    return {"score": score, "grade": grade,
+            "checks": [{"label": label, "ok": ok, "weight": weight} for label, ok, weight in checks]}
+
+
+def analyze_full(resume_text: str = "", jd_text: str = "") -> dict:
+    parsed = parse_resume(resume_text)
+    match = match_resume(parsed, jd_text)
+    similarity = semantic_similarity(resume_text, jd_text)
+    return {"parsed": parsed, "match": match, "similarity": similarity,
+            "quality": resume_quality(resume_text, parsed),
+            "combined": round(match["overall"] * 0.8 + similarity * 0.2)}

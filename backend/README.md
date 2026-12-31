@@ -16,6 +16,7 @@ parsing/matching and persistent candidates.
 | GET | `/api/candidates/{id}` | Get one candidate |
 | DELETE | `/api/candidates/{id}` | Delete a candidate |
 | POST | `/api/rank` | Rank supplied (or saved) candidates for a job |
+| POST | `/api/analyze` | Advanced: match + TF-IDF similarity + quality audit |
 
 ## Run
 
