@@ -11,9 +11,19 @@ suggestions, and candidate ranking.
 
 [![CI](https://github.com/muneeebmalik/Resume-Skill-Matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/muneeebmalik/Resume-Skill-Matcher/actions/workflows/ci.yml)
 
-## Screenshot
+## Screenshots
 
-![SkillMatch AI home screen](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F&screenshot=true&meta=false&embed=screenshot.url)
+### Analyze page
+![Analyze page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23analyze&screenshot=true&meta=false&embed=screenshot.url)
+
+### Report page
+![Report page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23result&screenshot=true&meta=false&embed=screenshot.url)
+
+### Ranking page
+![Ranking page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23ranking&screenshot=true&meta=false&embed=screenshot.url)
+
+### Compare page
+![Compare page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23compare&screenshot=true&meta=false&embed=screenshot.url)
 
 ## Features
 
