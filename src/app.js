@@ -82,7 +82,13 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     $("qualityList").innerHTML = full.quality.checks
       .map((c) => `<li class="${c.ok ? "ok" : ""}">${c.ok ? "✅" : "⬜"} ${c.label}</li>`).join("");
 
-    chips($("matchedChips"), match.matchedSkills, "ok", "No exact skill matches");
+    chips($("matchedChips"), match.matchedSkills.map((skill) => {
+      const d = parsed.skillDepth?.[skill];
+      return d ? `${skill} · ${d.level}` : skill;
+    }), "ok", "No exact skill matches");
+    const icons = { matched: "✅", related: "🔗", missing: "❌" };
+    $("explainList").innerHTML = match.explanation.map((e) =>
+      `<li>${icons[e.status]} <b>${e.skill}</b> ${e.reason}<span class="pts">+${e.points}</span></li>`).join("");
     chips($("relatedChips"), match.relatedSkills.map((r) => `${r.skill} ← ${r.via}`), "rel", "No related skills");
     chips($("missingChips"), match.missingSkills, "miss", "Nothing missing 🎉");
     $("suggestions").innerHTML = match.suggestions.map((s) => `<li>${s}</li>`).join("");
@@ -114,6 +120,50 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
           <td><button type="button" data-remove="${c.name}">Remove</button></td>
         </tr>`).join("")
       : `<tr><td colspan="7" class="empty">No candidates yet.</td></tr>`;
+
+  function renderCompare() {
+    const jdText = $("jdText").value.trim() || SAMPLE_JD;
+    const ranked = rankCandidates(candidates, jdText);
+    const fill = (select, preferred) => {
+      const current = select.value;
+      select.innerHTML = ranked.map((c) => `<option value="${c.name}">${c.name} (${c.match.overall}%)</option>`).join("");
+      select.value = ranked.some((c) => c.name === current) ? current
+        : (ranked[preferred]?.name || ranked[0]?.name || "");
+    };
+    fill($("compareA"), 0);
+    fill($("compareB"), 1);
+    const a = ranked.find((c) => c.name === $("compareA").value);
+    const b = ranked.find((c) => c.name === $("compareB").value);
+    if (!a || !b || a.name === b.name) {
+      $("compareBody").innerHTML = `<tr><td colspan="3" class="empty">Add at least two different candidates to compare.</td></tr>`;
+      $("compareVerdict").textContent = "";
+      return;
+    }
+    $("compareNameA").textContent = `${a.name} — ${a.match.overall}%`;
+    $("compareNameB").textContent = `${b.name} — ${b.match.overall}%`;
+    const skills = [...new Set([...a.match.requiredSkills])];
+    const cell = (candidate, skill) => {
+      const e = candidate.match.explanation.find((x) => x.skill === skill);
+      if (!e) return "—";
+      const label = e.status === "matched" ? `✅ +${e.points}` : e.status === "related" ? "🔗 +0.5" : "❌ 0";
+      return label;
+    };
+    $("compareBody").innerHTML = skills.map((skill) => {
+      const ea = a.match.explanation.find((x) => x.skill === skill);
+      const eb = b.match.explanation.find((x) => x.skill === skill);
+      return `<tr><td><strong>${skill}</strong></td>
+        <td class="${ea.points > eb.points ? "win" : ""}">${cell(a, skill)}</td>
+        <td class="${eb.points > ea.points ? "win" : ""}">${cell(b, skill)}</td></tr>`;
+    }).join("");
+    const winner = a.match.overall === b.match.overall ? null
+      : (a.match.overall > b.match.overall ? a : b);
+    $("compareVerdict").textContent = winner
+      ? `🏆 ${winner.name} is the stronger match for this role (${winner.match.overall}% vs ${winner === a ? b.match.overall : a.match.overall}%).`
+      : "🤝 Both candidates score equally for this role.";
+  }
+  $("compareA").addEventListener("change", renderCompare);
+  $("compareB").addEventListener("change", renderCompare);
+    renderCompare();
     document.querySelectorAll("[data-remove]").forEach((btn) =>
       btn.addEventListener("click", () => {
         candidates = candidates.filter((c) => c.name !== btn.dataset.remove);

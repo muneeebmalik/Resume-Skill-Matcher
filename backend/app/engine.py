@@ -77,6 +77,7 @@ def parse_resume(text: str = "") -> dict:
         "phone": phone.group(1).strip() if phone else None,
         "links": links,
         "skills": extract_skills(text),
+        "skillDepth": compute_skill_depth(text),
         "experienceYears": extract_experience_years(text),
         "education": education,
         "educationRank": rank,
@@ -87,18 +88,28 @@ def parse_resume(text: str = "") -> dict:
 def match_resume(resume: dict, jd_text: str = "") -> dict:
     required = extract_skills(jd_text)
     candidate = set(resume.get("skills") or [])
-    matched, related, missing, points = [], [], [], 0.0
+    matched, related, missing, explanation, points = [], [], [], [], 0.0
     for skill in required:
         if skill in candidate:
             matched.append(skill)
-            points += 1
+            depth = (resume.get("skillDepth") or {}).get(skill)
+            earned = depth["factor"] if depth else 1
+            points += earned
+            reason = (f"{depth['level']} evidence ({depth['mentions']} mentions"
+                      f"{', in experience/projects' if depth['inExperience'] else ''})"
+                      if depth else "Present in resume")
+            explanation.append({"skill": skill, "status": "matched", "points": earned, "reason": reason})
         else:
             via = next((r for r in RELATED.get(skill, []) if r in candidate), None)
             if via:
                 related.append({"skill": skill, "via": via})
                 points += 0.5
+                explanation.append({"skill": skill, "status": "related", "points": 0.5,
+                                    "reason": f"Related skill {via} present"})
             else:
                 missing.append(skill)
+                explanation.append({"skill": skill, "status": "missing", "points": 0,
+                                    "reason": "Not found in resume"})
     skill_score = points / len(required) * 100 if required else 0
     req_match = re.search(r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)", jd_text.lower())
     req_exp = float(req_match.group(1)) if req_match else 0
@@ -124,7 +135,8 @@ def match_resume(resume: dict, jd_text: str = "") -> dict:
         "skillScore": round(skill_score), "experienceScore": round(exp_score),
         "educationScore": round(edu_score), "requiredSkills": required,
         "matchedSkills": matched, "relatedSkills": related, "missingSkills": missing,
-        "requiredExperienceYears": req_exp, "suggestions": suggestions,
+        "requiredExperienceYears": req_exp, "explanation": explanation,
+        "suggestions": suggestions,
     }
 
 
@@ -203,3 +215,26 @@ def analyze_full(resume_text: str = "", jd_text: str = "") -> dict:
     return {"parsed": parsed, "match": match, "similarity": similarity,
             "quality": resume_quality(resume_text, parsed),
             "combined": round(match["overall"] * 0.8 + similarity * 0.2)}
+
+
+def compute_skill_depth(text: str = "") -> dict:
+    """Mentions + experience/projects presence => Strong/Working/Basic per skill."""
+    lower = f" {str(text).lower()} "
+    section = re.search(r"\b(experience|projects|work history|employment)\b", lower)
+    section_start = section.start() if section else -1
+    depth = {}
+    for skill in extract_skills(text):
+        mentions, in_section = 0, False
+        for alias in SKILL_ALIASES[skill]:
+            needle = alias.lower()
+            idx = lower.find(needle)
+            while idx != -1:
+                mentions += 1
+                if section_start != -1 and idx > section_start:
+                    in_section = True
+                idx = lower.find(needle, idx + len(needle))
+        level = ("Strong" if mentions >= 3 or (in_section and mentions >= 2)
+                 else "Working" if mentions >= 2 or in_section else "Basic")
+        depth[skill] = {"mentions": mentions, "inExperience": in_section, "level": level,
+                        "factor": {"Strong": 1, "Working": 0.9, "Basic": 0.8}[level]}
+    return depth

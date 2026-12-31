@@ -185,6 +185,7 @@ function parseResume(text = "") {
     phone: extractPhone(text),
     links: extractLinks(text),
     skills: extractSkills(text),
+    skillDepth: computeSkillDepth(text),
     experienceYears: extractExperienceYears(text),
     education: extractEducation(text).label,
     educationRank: extractEducation(text).rank,
@@ -208,19 +209,26 @@ function matchResume(resume, jdText = "") {
   const matched = [];
   const related = [];
   const missing = [];
+  const explanation = [];
   let skillPoints = 0;
 
   for (const skill of requiredSkills) {
     if (candidateSkills.has(skill)) {
       matched.push(skill);
-      skillPoints += 1;
+      const depth = resume.skillDepth?.[skill];
+      const points = depth ? depth.factor : 1;
+      skillPoints += points;
+      explanation.push({ skill, status: "matched", points,
+        reason: depth ? `${depth.level} evidence (${depth.mentions} mention${depth.mentions > 1 ? "s" : ""}${depth.inExperience ? ", in experience/projects" : ""})` : "Present in resume" });
     } else {
       const via = (RELATED[skill] || []).find((r) => candidateSkills.has(r));
       if (via) {
         related.push({ skill, via });
         skillPoints += 0.5;
+        explanation.push({ skill, status: "related", points: 0.5, reason: `Related skill ${via} present` });
       } else {
         missing.push(skill);
+        explanation.push({ skill, status: "missing", points: 0, reason: "Not found in resume" });
       }
     }
   }
@@ -258,6 +266,7 @@ function matchResume(resume, jdText = "") {
     relatedSkills: related,
     missingSkills: missing,
     requiredExperienceYears: reqExp,
+    explanation,
     suggestions,
   };
 }
@@ -345,3 +354,88 @@ function analyzeFull(resumeText = "", jdText = "") {
 }
 
 Object.assign(api, { semanticSimilarity, resumeQuality, analyzeFull, tokenize });
+
+/* ---- v0.3: expanded dictionary, skill depth, score explanation ---- */
+Object.assign(SKILL_ALIASES, {
+  Vue: ["vue", "vue.js", "vuejs"], Angular: ["angular"], Svelte: ["svelte"],
+  jQuery: ["jquery"], Bootstrap: ["bootstrap"], Sass: ["sass", "scss"],
+  Redux: ["redux"], "Material UI": ["material ui", "mui"], Vite: ["vite"],
+  Webpack: ["webpack"], Babel: ["babel"], ESLint: ["eslint"],
+  Ruby: ["ruby"], "Ruby on Rails": ["ruby on rails", "rails"],
+  Go: ["golang", "go language"], Rust: ["rust"], SwiftUI: ["swiftui"],
+  "ASP.NET": ["asp.net"], "Spring": ["spring framework"],
+  "Express.js": ["expressjs"], NestJS: ["nestjs", "nest.js"],
+  Fastify: ["fastify"], GraphQL2: ["apollo"], Prisma: ["prisma"],
+  Sequelize: ["sequelize"], Mongoose: ["mongoose"], Supabase: ["supabase"],
+  "SQL Server": ["sql server", "mssql"], Oracle: ["oracle database", "oracle sql"],
+  SQLite: ["sqlite"], DynamoDB: ["dynamodb"], Elasticsearch: ["elasticsearch", "elastic search"],
+  Kafka: ["kafka"], RabbitMQ: ["rabbitmq"], Nginx: ["nginx"], Apache: ["apache server"],
+  Terraform: ["terraform"], Ansible: ["ansible"], Jenkins: ["jenkins"],
+  "GitHub Actions": ["github actions"], "GitLab CI": ["gitlab ci"],
+  Prometheus: ["prometheus"], Grafana: ["grafana"], Sentry: ["sentry"],
+  Selenium: ["selenium"], Cypress: ["cypress"], Playwright: ["playwright"],
+  Jest: ["jest"], Mocha: ["mocha"], Postman: ["postman"],
+  "Manual Testing": ["manual testing"], "Automation Testing": ["automation testing", "test automation"],
+  Jira: ["jira"], Confluence: ["confluence"], Trello: ["trello"], Slack: ["slack"],
+  Photoshop: ["photoshop"], Illustrator: ["illustrator"], "Adobe XD": ["adobe xd"],
+  Canva: ["canva"], "Video Editing": ["video editing", "premiere pro"],
+  "Content Writing": ["content writing"], "Digital Marketing": ["digital marketing"],
+  "Social Media Marketing": ["social media marketing"], "Email Marketing": ["email marketing"],
+  "Google Analytics": ["google analytics"], "MS Office": ["ms office", "microsoft office"],
+  "MS Word": ["ms word", "microsoft word"], PowerPoint: ["powerpoint", "ms powerpoint"],
+  Accounting: ["accounting"], QuickBooks: ["quickbooks"], Tally: ["tally"],
+  "Customer Support": ["customer support", "customer service"],
+  "Data Entry": ["data entry"], "Virtual Assistant": ["virtual assistant"],
+  "Web Scraping": ["web scraping", "scraping"], "API Integration": ["api integration"],
+  WebSockets: ["websockets", "websocket", "socket.io"], "Payment Integration": ["stripe", "payment gateway"],
+  "Authentication": ["jwt", "oauth", "authentication"], "Responsive Design": ["responsive design"],
+  Accessibility: ["accessibility", "wcag"], "Performance Optimization": ["performance optimization"],
+  "A/B Testing": ["a/b testing"], "ETL": ["etl"], "Data Warehousing": ["data warehouse", "data warehousing"],
+  "Big Data": ["big data", "hadoop", "spark"], "Statistics": ["statistics", "statistical analysis"],
+  "R": ["r programming", "rstudio"], MATLAB: ["matlab"], "Power Automate": ["power automate"],
+  Salesforce: ["salesforce"], HubSpot: ["hubspot"], "SAP": ["sap erp", "sap"],
+  "Network Security": ["network security"], "Penetration Testing": ["penetration testing", "pentesting"],
+  "Ethical Hacking": ["ethical hacking"], "SIEM": ["siem"], "Firewalls": ["firewall", "firewalls"],
+  "IoT": ["iot", "internet of things"], Arduino: ["arduino"], "Raspberry Pi": ["raspberry pi"],
+  "Embedded Systems": ["embedded systems", "embedded c"], AutoCAD: ["autocad"],
+  "3D Modeling": ["3d modeling", "blender"], Unity: ["unity", "unity3d"],
+  "Unreal Engine": ["unreal engine"], "Game Development": ["game development"],
+});
+delete SKILL_ALIASES.GraphQL2;
+Object.assign(RELATED, {
+  Vue: ["React", "JavaScript"], Angular: ["TypeScript", "React"],
+  NestJS: ["Node.js", "Express", "TypeScript"], Prisma: ["PostgreSQL", "Node.js"],
+  Cypress: ["Playwright", "Selenium", "Testing"], Playwright: ["Cypress", "Selenium"],
+  Terraform: ["AWS", "Docker"], Jenkins: ["CI/CD", "GitHub Actions"],
+  "GitHub Actions": ["CI/CD", "Jenkins"], Supabase: ["PostgreSQL", "Firebase"],
+  Selenium: ["Cypress", "Automation Testing"], Kafka: ["RabbitMQ", "Microservices"],
+});
+
+/**
+ * Skill depth: how strongly a resume evidences each skill.
+ * Mentions + presence in experience/projects sections => Strong/Working/Basic.
+ */
+function computeSkillDepth(text = "") {
+  const lower = ` ${String(text).toLowerCase()} `;
+  const sectionStart = lower.search(/\b(experience|projects|work history|employment)\b/);
+  const depth = {};
+  for (const skill of extractSkills(text)) {
+    let mentions = 0;
+    let inSection = false;
+    for (const alias of SKILL_ALIASES[skill]) {
+      const needle = alias.toLowerCase();
+      let idx = lower.indexOf(needle);
+      while (idx !== -1) {
+        mentions += 1;
+        if (sectionStart !== -1 && idx > sectionStart) inSection = true;
+        idx = lower.indexOf(needle, idx + needle.length);
+      }
+    }
+    const level = mentions >= 3 || (inSection && mentions >= 2) ? "Strong"
+      : mentions >= 2 || inSection ? "Working" : "Basic";
+    depth[skill] = { mentions, inExperience: inSection, level,
+      factor: level === "Strong" ? 1 : level === "Working" ? 0.9 : 0.8 };
+  }
+  return depth;
+}
+Object.assign(api, { computeSkillDepth });

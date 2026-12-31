@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#1e3a5f" />
   </head>
@@ -23,7 +23,7 @@
         <h1>Right candidate. <span>Right job.</span> In seconds.</h1>
         <p class="lede">Upload a resume, paste a job description — SkillMatch parses the resume, compares skills intelligently (related skills earn partial credit), and scores the match with clear reasons.</p>
         <div class="hero-pills" aria-hidden="true">
-          <span>📄 Resume parsing</span><span>🧠 Skill matching</span><span>📊 Match score</span><span>🏆 Candidate ranking</span><span>🧬 TF-IDF similarity</span><span>⭐ Resume quality</span>
+          <span>📄 Resume parsing</span><span>🧠 Skill matching</span><span>📊 Match score</span><span>🏆 Candidate ranking</span><span>🧬 TF-IDF similarity</span><span>⭐ Resume quality</span><span>🔍 Score explanation</span><span>⚖️ Compare candidates</span>
         </div>
       </div>
     </header>
@@ -98,6 +98,8 @@
           <button id="printBtn" type="button" class="ghost">🖨️ Print / PDF report</button>
           <button id="copyReportBtn" type="button" class="ghost">📋 Copy report</button>
         </div>
+        <h3>🔍 Score explanation</h3>
+        <ul class="explain-list" id="explainList"><li>Analyze a resume to see per-skill points.</li></ul>
         <h3>💡 Suggestions</h3>
         <ul class="suggestions" id="suggestions"><li>Analyze a resume to get suggestions.</li></ul>
       </section>
@@ -126,6 +128,21 @@
           <button id="clearCandidatesBtn" type="button" class="ghost danger">Clear ranking</button>
         </div>
       </section>
+      <section class="card wide reveal" id="compare">
+        <h2>4. Compare candidates</h2>
+        <p class="note">Pick two candidates from the ranking to compare them skill by skill against the current job.</p>
+        <div class="compare-selects">
+          <label><span>Candidate A</span><select id="compareA"></select></label>
+          <label><span>Candidate B</span><select id="compareB"></select></label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Skill</th><th id="compareNameA">Candidate A</th><th id="compareNameB">Candidate B</th></tr></thead>
+            <tbody id="compareBody"><tr><td colspan="3" class="empty">Add at least two candidates to compare.</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note" id="compareVerdict"></p>
+      </section>
     </main>
 
     <footer class="wrap footer">
@@ -133,13 +150,13 @@
     </footer>
 
     <nav class="dock" aria-label="Quick navigation">
-      <a href="#analyze">📄 Analyze</a><a href="#result">📊 Report</a><a href="#ranking">🏆 Ranking</a>
+      <a href="#analyze">📄 Analyze</a><a href="#result">📊 Report</a><a href="#ranking">🏆 Ranking</a><a href="#compare">⚖️ Compare</a>
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="src/matcher.js?v=2"></script>
-    <script src="src/app.js?v=2"></script>
+    <script src="src/matcher.js?v=3"></script>
+    <script src="src/app.js?v=3"></script>
   </body>
 </html>

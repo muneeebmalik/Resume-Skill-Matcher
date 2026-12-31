@@ -44,7 +44,7 @@ test("match score with related-skill partial credit", () => {
 });
 
 test("perfect match scores high", () => {
-  const resume = parseResume("A B\na@b.com\nReact TypeScript Next.js Tailwind REST API Git\n5 years of experience\nBS Computer Science");
+  const resume = parseResume("A B\na@b.com\nSkills: React TypeScript Next.js Tailwind REST API Git\nExperience: React TypeScript Next.js Tailwind REST API Git projects, React TypeScript Next.js Tailwind REST API Git\n5 years of experience\nBS Computer Science");
   const match = matchResume(resume, JD);
   assert.equal(match.skillScore, 100);
   assert.ok(match.overall >= 95);
@@ -97,4 +97,27 @@ test("analyzeFull combines match, similarity and quality", () => {
   assert.ok(result.combined >= 0 && result.combined <= 100);
   assert.ok(result.quality.score > 0);
   assert.ok(result.similarity >= 0);
+});
+
+const { computeSkillDepth, SKILL_ALIASES } = require("../src/matcher.js");
+
+test("dictionary covers 150+ skills", () => {
+  assert.ok(Object.keys(SKILL_ALIASES).length >= 150);
+  assert.ok(extractSkills("Vue, Terraform, Cypress, Salesforce").length >= 4);
+});
+
+test("skill depth rewards repeated experience evidence", () => {
+  const depth = computeSkillDepth("Skills: React, Docker\nExperience: Built React apps and React dashboards");
+  assert.equal(depth.React.level, "Strong");
+  assert.equal(depth.Docker.level, "Basic");
+});
+
+test("match explanation gives per-skill reasons and points", () => {
+  const match = matchResume(parseResume(RESUME), JD);
+  assert.equal(match.explanation.length, match.requiredSkills.length);
+  const react = match.explanation.find((e) => e.skill === "React");
+  assert.equal(react.status, "matched");
+  assert.ok(react.points > 0 && react.reason.length > 0);
+  const tailwind = match.explanation.find((e) => e.skill === "Tailwind");
+  assert.equal(tailwind.points, 0);
 });

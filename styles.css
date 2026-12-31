@@ -151,3 +151,13 @@ select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(36,
 @media print{.hero,.dock,.toast,#analyze,#ranking,.footer,#printBtn,#copyReportBtn{display:none!important}
   .layout{grid-template-columns:1fr;margin-top:0}.card{box-shadow:none;border:1px solid #ccc}
   #result{position:static;max-height:none;overflow:visible}}
+.explain-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:.9rem}
+.explain-list li{display:flex;gap:8px;align-items:baseline;color:var(--muted)}
+.explain-list b{color:var(--ink)}
+.explain-list .pts{margin-inline-start:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.compare-selects{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.compare-selects label{margin-top:0}
+td .win{color:#0b6e5f;font-weight:800}
+html[data-theme="dark"] td .win{color:#4fe0c3}
+@media(max-width:560px){.compare-selects{grid-template-columns:1fr}}
+@media print{#compare{display:none!important}}

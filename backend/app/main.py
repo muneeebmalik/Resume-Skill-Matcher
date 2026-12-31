@@ -22,7 +22,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="SkillMatch AI API",
     description="AI-powered resume parser and intelligent skill matching.",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 app.add_middleware(

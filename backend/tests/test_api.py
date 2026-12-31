@@ -72,3 +72,11 @@ def test_analyze_advanced():
     assert len(data["quality"]["checks"]) == 10
     assert 0 <= data["combined"] <= 100
     assert "Java" not in data["parsed"]["skills"]  # JavaScript != Java
+
+
+def test_skill_depth_and_explanation():
+    data = client.post("/api/analyze", json={"resumeText": RESUME, "jobDescription": JD}).json()
+    assert data["parsed"]["skillDepth"]["React"]["level"] in ("Basic", "Working", "Strong")
+    explanation = data["match"]["explanation"]
+    assert len(explanation) == len(data["match"]["requiredSkills"])
+    assert any(e["skill"] == "Tailwind" and e["points"] == 0 for e in explanation)

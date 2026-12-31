@@ -20,7 +20,7 @@ suggestions, and candidate ranking.
 - 📄 **Resume parsing** — PDF, DOCX and TXT upload (files never leave the
   browser) or paste text; extracts name, email, phone, links, skills,
   experience years and education level
-- 🧠 **Intelligent skill matching** — 60+ skills with aliases
+- 🧠 **Intelligent skill matching** — 170+ skills with aliases
   (ReactJS → React, postgres → PostgreSQL) and a related-skill graph
   (Next.js requirement earns partial credit from React experience)
 - 📊 **Transparent scoring** — 70% skills + 20% experience + 10% education,
@@ -36,6 +36,9 @@ suggestions, and candidate ranking.
   achievements, action verbs, length…) with a grade
 - 🧩 **Job templates** — Frontend, Backend, Full-Stack, Data, ML, Mobile
 - 🖨️ **Print/PDF report + copy-to-clipboard summary**
+- 🔍 **Skill depth + score explanation** — Strong/Working/Basic evidence per
+  skill (mentions + experience-section presence) and per-skill points with reasons
+- ⚖️ **Candidate comparison** — side-by-side skill table for any two candidates
 - 🌙 Dark mode, glassmorphism UI, mobile-friendly floating dock
 - ⚙️ **FastAPI backend** — parse/match/rank APIs, candidate CRUD,
   MongoDB Atlas or SQLite storage, Docker support
@@ -54,7 +57,7 @@ Scores support screening decisions — they do not replace human review.
 
 ```bash
 npm start          # frontend on http://localhost:8000
-npm test           # 12 unit tests for the matching engine
+npm test           # 15 unit tests for the matching engine
 
 cd backend
 pip install -r requirements.txt

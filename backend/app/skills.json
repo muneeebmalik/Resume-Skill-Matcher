@@ -271,6 +271,362 @@
   "Microservices": [
    "microservices",
    "micro-services"
+  ],
+  "Vue": [
+   "vue",
+   "vue.js",
+   "vuejs"
+  ],
+  "Angular": [
+   "angular"
+  ],
+  "Svelte": [
+   "svelte"
+  ],
+  "jQuery": [
+   "jquery"
+  ],
+  "Bootstrap": [
+   "bootstrap"
+  ],
+  "Sass": [
+   "sass",
+   "scss"
+  ],
+  "Redux": [
+   "redux"
+  ],
+  "Material UI": [
+   "material ui",
+   "mui"
+  ],
+  "Vite": [
+   "vite"
+  ],
+  "Webpack": [
+   "webpack"
+  ],
+  "Babel": [
+   "babel"
+  ],
+  "ESLint": [
+   "eslint"
+  ],
+  "Ruby": [
+   "ruby"
+  ],
+  "Ruby on Rails": [
+   "ruby on rails",
+   "rails"
+  ],
+  "Go": [
+   "golang",
+   "go language"
+  ],
+  "Rust": [
+   "rust"
+  ],
+  "SwiftUI": [
+   "swiftui"
+  ],
+  "ASP.NET": [
+   "asp.net"
+  ],
+  "Spring": [
+   "spring framework"
+  ],
+  "Express.js": [
+   "expressjs"
+  ],
+  "NestJS": [
+   "nestjs",
+   "nest.js"
+  ],
+  "Fastify": [
+   "fastify"
+  ],
+  "Prisma": [
+   "prisma"
+  ],
+  "Sequelize": [
+   "sequelize"
+  ],
+  "Mongoose": [
+   "mongoose"
+  ],
+  "Supabase": [
+   "supabase"
+  ],
+  "SQL Server": [
+   "sql server",
+   "mssql"
+  ],
+  "Oracle": [
+   "oracle database",
+   "oracle sql"
+  ],
+  "SQLite": [
+   "sqlite"
+  ],
+  "DynamoDB": [
+   "dynamodb"
+  ],
+  "Elasticsearch": [
+   "elasticsearch",
+   "elastic search"
+  ],
+  "Kafka": [
+   "kafka"
+  ],
+  "RabbitMQ": [
+   "rabbitmq"
+  ],
+  "Nginx": [
+   "nginx"
+  ],
+  "Apache": [
+   "apache server"
+  ],
+  "Terraform": [
+   "terraform"
+  ],
+  "Ansible": [
+   "ansible"
+  ],
+  "Jenkins": [
+   "jenkins"
+  ],
+  "GitHub Actions": [
+   "github actions"
+  ],
+  "GitLab CI": [
+   "gitlab ci"
+  ],
+  "Prometheus": [
+   "prometheus"
+  ],
+  "Grafana": [
+   "grafana"
+  ],
+  "Sentry": [
+   "sentry"
+  ],
+  "Selenium": [
+   "selenium"
+  ],
+  "Cypress": [
+   "cypress"
+  ],
+  "Playwright": [
+   "playwright"
+  ],
+  "Jest": [
+   "jest"
+  ],
+  "Mocha": [
+   "mocha"
+  ],
+  "Postman": [
+   "postman"
+  ],
+  "Manual Testing": [
+   "manual testing"
+  ],
+  "Automation Testing": [
+   "automation testing",
+   "test automation"
+  ],
+  "Jira": [
+   "jira"
+  ],
+  "Confluence": [
+   "confluence"
+  ],
+  "Trello": [
+   "trello"
+  ],
+  "Slack": [
+   "slack"
+  ],
+  "Photoshop": [
+   "photoshop"
+  ],
+  "Illustrator": [
+   "illustrator"
+  ],
+  "Adobe XD": [
+   "adobe xd"
+  ],
+  "Canva": [
+   "canva"
+  ],
+  "Video Editing": [
+   "video editing",
+   "premiere pro"
+  ],
+  "Content Writing": [
+   "content writing"
+  ],
+  "Digital Marketing": [
+   "digital marketing"
+  ],
+  "Social Media Marketing": [
+   "social media marketing"
+  ],
+  "Email Marketing": [
+   "email marketing"
+  ],
+  "Google Analytics": [
+   "google analytics"
+  ],
+  "MS Office": [
+   "ms office",
+   "microsoft office"
+  ],
+  "MS Word": [
+   "ms word",
+   "microsoft word"
+  ],
+  "PowerPoint": [
+   "powerpoint",
+   "ms powerpoint"
+  ],
+  "Accounting": [
+   "accounting"
+  ],
+  "QuickBooks": [
+   "quickbooks"
+  ],
+  "Tally": [
+   "tally"
+  ],
+  "Customer Support": [
+   "customer support",
+   "customer service"
+  ],
+  "Data Entry": [
+   "data entry"
+  ],
+  "Virtual Assistant": [
+   "virtual assistant"
+  ],
+  "Web Scraping": [
+   "web scraping",
+   "scraping"
+  ],
+  "API Integration": [
+   "api integration"
+  ],
+  "WebSockets": [
+   "websockets",
+   "websocket",
+   "socket.io"
+  ],
+  "Payment Integration": [
+   "stripe",
+   "payment gateway"
+  ],
+  "Authentication": [
+   "jwt",
+   "oauth",
+   "authentication"
+  ],
+  "Responsive Design": [
+   "responsive design"
+  ],
+  "Accessibility": [
+   "accessibility",
+   "wcag"
+  ],
+  "Performance Optimization": [
+   "performance optimization"
+  ],
+  "A/B Testing": [
+   "a/b testing"
+  ],
+  "ETL": [
+   "etl"
+  ],
+  "Data Warehousing": [
+   "data warehouse",
+   "data warehousing"
+  ],
+  "Big Data": [
+   "big data",
+   "hadoop",
+   "spark"
+  ],
+  "Statistics": [
+   "statistics",
+   "statistical analysis"
+  ],
+  "R": [
+   "r programming",
+   "rstudio"
+  ],
+  "MATLAB": [
+   "matlab"
+  ],
+  "Power Automate": [
+   "power automate"
+  ],
+  "Salesforce": [
+   "salesforce"
+  ],
+  "HubSpot": [
+   "hubspot"
+  ],
+  "SAP": [
+   "sap erp",
+   "sap"
+  ],
+  "Network Security": [
+   "network security"
+  ],
+  "Penetration Testing": [
+   "penetration testing",
+   "pentesting"
+  ],
+  "Ethical Hacking": [
+   "ethical hacking"
+  ],
+  "SIEM": [
+   "siem"
+  ],
+  "Firewalls": [
+   "firewall",
+   "firewalls"
+  ],
+  "IoT": [
+   "iot",
+   "internet of things"
+  ],
+  "Arduino": [
+   "arduino"
+  ],
+  "Raspberry Pi": [
+   "raspberry pi"
+  ],
+  "Embedded Systems": [
+   "embedded systems",
+   "embedded c"
+  ],
+  "AutoCAD": [
+   "autocad"
+  ],
+  "3D Modeling": [
+   "3d modeling",
+   "blender"
+  ],
+  "Unity": [
+   "unity",
+   "unity3d"
+  ],
+  "Unreal Engine": [
+   "unreal engine"
+  ],
+  "Game Development": [
+   "game development"
   ]
  },
  "related": {
@@ -350,6 +706,56 @@
   "AWS": [
    "Azure",
    "GCP"
+  ],
+  "Vue": [
+   "React",
+   "JavaScript"
+  ],
+  "Angular": [
+   "TypeScript",
+   "React"
+  ],
+  "NestJS": [
+   "Node.js",
+   "Express",
+   "TypeScript"
+  ],
+  "Prisma": [
+   "PostgreSQL",
+   "Node.js"
+  ],
+  "Cypress": [
+   "Playwright",
+   "Selenium",
+   "Testing"
+  ],
+  "Playwright": [
+   "Cypress",
+   "Selenium"
+  ],
+  "Terraform": [
+   "AWS",
+   "Docker"
+  ],
+  "Jenkins": [
+   "CI/CD",
+   "GitHub Actions"
+  ],
+  "GitHub Actions": [
+   "CI/CD",
+   "Jenkins"
+  ],
+  "Supabase": [
+   "PostgreSQL",
+   "Firebase"
+  ],
+  "Selenium": [
+   "Cypress",
+   "Automation Testing"
+  ],
+  "Kafka": [
+   "RabbitMQ",
+   "Microservices"
   ]
  }
 }
