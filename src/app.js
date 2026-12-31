@@ -53,7 +53,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
       : `<span class="empty">${emptyText}</span>`;
   }
 
-  function analyze() {
+  function analyze(record = false) {
     const resumeText = $("resumeText").value.trim();
     const jdText = $("jdText").value.trim();
     if (!resumeText) { toast("Paste or upload a resume first"); return null; }
@@ -94,7 +94,94 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     $("suggestions").innerHTML = match.suggestions.map((s) => `<li>${s}</li>`).join("");
     $("statusLine").textContent =
       `Parsed ${parsed.wordCount} words · ${parsed.skills.length} skills · required ${match.requiredSkills.length} skills · TF-IDF similarity ${full.similarity}% · combined score ${full.combined}%.`;
+    drawSkillChart(match);
+    if (record) saveHistory(parsed, match);
     return latest;
+  }
+
+  function drawBars(canvas, items) {
+    if (!canvas) return;
+    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    const width = canvas.clientWidth || 720;
+    const height = Number(canvas.getAttribute("height")) || 200;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.height = `${height}px`;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+    if (!items.length) {
+      ctx.fillStyle = "#8a99b3"; ctx.font = "600 14px Inter, sans-serif";
+      ctx.fillText("No data yet", 18, 34);
+      return;
+    }
+    const dark = document.documentElement.dataset.theme === "dark";
+    const labelW = Math.min(150, width * 0.28);
+    const barH = Math.min(26, (height - 24) / items.length - 8);
+    items.forEach((item, i) => {
+      const y = 14 + i * (barH + 9);
+      ctx.fillStyle = dark ? "#c9d6ea" : "#33455f";
+      ctx.font = "600 12.5px Inter, sans-serif";
+      ctx.fillText(item.label.slice(0, 22), 12, y + barH / 2 + 4);
+      const maxW = width - labelW - 70;
+      ctx.fillStyle = dark ? "rgba(255,255,255,.12)" : "rgba(36,86,166,.12)";
+      ctx.beginPath(); ctx.roundRect(labelW, y, maxW, barH, barH / 2); ctx.fill();
+      const w = Math.max(6, maxW * Math.min(1, item.value / item.max));
+      const grad = ctx.createLinearGradient(labelW, 0, labelW + maxW, 0);
+      grad.addColorStop(0, "#2456a6"); grad.addColorStop(0.6, "#0e9f8a"); grad.addColorStop(1, "#e0a83c");
+      ctx.fillStyle = item.color || grad;
+      ctx.beginPath(); ctx.roundRect(labelW, y, w, barH, barH / 2); ctx.fill();
+      ctx.fillStyle = dark ? "#e8eef7" : "#16233a";
+      ctx.font = "800 12.5px Inter, sans-serif";
+      ctx.fillText(item.text, labelW + maxW + 10, y + barH / 2 + 4);
+    });
+  }
+
+  function drawSkillChart(match) {
+    drawBars($("skillChart"), match.explanation.map((e) => ({
+      label: e.skill, value: e.points, max: 1, text: `+${e.points}`,
+      color: e.status === "missing" ? "#b3261e" : e.status === "related" ? "#e0a83c" : null,
+    })));
+  }
+
+  /* ---- Saved jobs + history ---- */
+  let savedJobs = [];
+  let history = [];
+  try { savedJobs = JSON.parse(localStorage.getItem("skillmatch-jobs") || "[]"); } catch { savedJobs = []; }
+  try { history = JSON.parse(localStorage.getItem("skillmatch-history") || "[]"); } catch { history = []; }
+
+  function renderSavedJobs() {
+    $("savedJobs").innerHTML = savedJobs.length
+      ? `<option value="">Select a saved job…</option>` +
+        savedJobs.map((j, i) => `<option value="${i}">${j.title}</option>`).join("")
+      : `<option value="">No saved jobs yet</option>`;
+  }
+  function renderHistory() {
+    $("historyList").innerHTML = history.length
+      ? history.map((h, i) => `<li data-history="${i}"><span><strong>${h.name}</strong><br><small>${h.title} · ${h.when}</small></span><span class="score-pill ${h.score >= 80 ? "strong" : h.score < 40 ? "weak" : ""}">${h.score}%</span></li>`).join("")
+      : `<li class="empty">No analyses yet.</li>`;
+    document.querySelectorAll("[data-history]").forEach((el) =>
+      el.addEventListener("click", () => {
+        const h = history[Number(el.dataset.history)];
+        $("resumeText").value = h.resumeText;
+        $("jdText").value = h.jdText;
+        $("jobTitle").value = h.title;
+        analyze(); renderRanking(); showPage("result");
+        toast("Analysis restored");
+      }));
+  }
+  function saveHistory(parsed, match) {
+    history.unshift({
+      name: parsed.name || "Unnamed candidate",
+      title: $("jobTitle").value || "Role",
+      score: match.overall,
+      when: new Date().toLocaleString(),
+      resumeText: $("resumeText").value,
+      jdText: $("jdText").value,
+    });
+    history = history.slice(0, 20);
+    localStorage.setItem("skillmatch-history", JSON.stringify(history));
+    renderHistory();
   }
 
   function saveCandidates() {
@@ -109,8 +196,18 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
       ? `${Math.round(ranked.reduce((s, c) => s + c.match.overall, 0) / ranked.length)}%` : "—";
     $("statTop").textContent = ranked.length ? `${ranked[0].match.overall}%` : "—";
     $("statStrong").textContent = ranked.filter((c) => c.match.overall >= 80).length;
-    $("rankBody").innerHTML = ranked.length
-      ? ranked.map((c, i) => `<tr>
+    drawBars($("rankChart"), ranked.slice(0, 8).map((c) => ({
+      label: c.name, value: c.match.overall, max: 100, text: `${c.match.overall}%`,
+    })));
+    const query = ($("rankSearch")?.value || "").toLowerCase();
+    const minScore = Number($("rankFilter")?.value || 0);
+    const sortMode = $("rankSort")?.value || "desc";
+    let visible = ranked.filter((c) =>
+      c.name.toLowerCase().includes(query) && c.match.overall >= minScore);
+    if (sortMode === "asc") visible = [...visible].reverse();
+    if (sortMode === "name") visible = [...visible].sort((a, b) => a.name.localeCompare(b.name));
+    $("rankBody").innerHTML = visible.length
+      ? visible.map((c) => { const i = ranked.indexOf(c); return `<tr>
           <td>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}</td>
           <td><strong>${c.name}</strong></td>
           <td><span class="score-pill ${c.match.overall >= 80 ? "strong" : c.match.overall < 40 ? "weak" : ""}">${c.match.overall}%</span></td>
@@ -118,8 +215,8 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
           <td>${c.match.matchedSkills.slice(0, 4).join(", ") || "—"}</td>
           <td>${c.match.missingSkills.slice(0, 3).join(", ") || "—"}</td>
           <td><button type="button" data-remove="${c.name}">Remove</button></td>
-        </tr>`).join("")
-      : `<tr><td colspan="7" class="empty">No candidates yet.</td></tr>`;
+        </tr>`; }).join("")
+      : `<tr><td colspan="7" class="empty">${ranked.length ? "No candidates match the search/filter." : "No candidates yet."}</td></tr>`;
 
   function renderCompare() {
     const jdText = $("jdText").value.trim() || SAMPLE_JD;
@@ -213,7 +310,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   dropZone.addEventListener("drop", (e) => handleFile(e.dataTransfer.files[0]));
 
   $("analyzeBtn").addEventListener("click", () => {
-    if (analyze()) { toast("Match analyzed"); showPage("result"); }
+    if (analyze(true)) { toast("Match analyzed"); showPage("result"); }
   });
   $("sampleBtn").addEventListener("click", () => {
     $("resumeText").value = SAMPLE_RESUME;
@@ -239,6 +336,32 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     candidates = []; saveCandidates(); renderRanking(); toast("Ranking cleared");
   });
   $("jdText").addEventListener("input", renderRanking);
+  ["rankSearch", "rankFilter", "rankSort"].forEach((id) =>
+    $(id).addEventListener("input", renderRanking));
+  $("saveJobBtn").addEventListener("click", () => {
+    const title = $("jobTitle").value.trim();
+    const jd = $("jdText").value.trim();
+    if (!title || !jd) { toast("Add a job title and description first"); return; }
+    savedJobs = savedJobs.filter((j) => j.title !== title);
+    savedJobs.unshift({ title, jd });
+    localStorage.setItem("skillmatch-jobs", JSON.stringify(savedJobs));
+    renderSavedJobs();
+    toast(`Job saved: ${title}`);
+  });
+  $("savedJobs").addEventListener("change", (e) => {
+    const job = savedJobs[Number(e.target.value)];
+    if (!job) return;
+    $("jobTitle").value = job.title;
+    $("jdText").value = job.jd;
+    analyze(); renderRanking();
+    toast(`Loaded job: ${job.title}`);
+  });
+  $("clearHistoryBtn").addEventListener("click", () => {
+    history = [];
+    localStorage.removeItem("skillmatch-history");
+    renderHistory();
+    toast("History cleared");
+  });
 
   const JOB_TEMPLATES = {
     frontend: ["Frontend Developer", "Frontend Developer with 2+ years of experience. Required: React, TypeScript, Next.js, Tailwind, REST API, Git, Testing. Bachelor's degree in Computer Science. CI/CD and Docker are a plus."],
@@ -357,6 +480,8 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
 
   $("resumeText").value = SAMPLE_RESUME;
   $("jdText").value = SAMPLE_JD;
+  renderSavedJobs();
+  renderHistory();
   analyze();
   renderRanking();
   showPage(location.hash.slice(1) || "analyze", false);

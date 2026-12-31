@@ -49,6 +49,12 @@ suggestions, and candidate ranking.
 - 🔍 **Skill depth + score explanation** — Strong/Working/Basic evidence per
   skill (mentions + experience-section presence) and per-skill points with reasons
 - ⚖️ **Candidate comparison** — side-by-side skill table for any two candidates
+- 📈 **Charts** — candidate ranking bar chart and per-skill points chart
+  (HiDPI canvas, dark-mode aware)
+- 💾 **Saved jobs + analysis history** — reuse job descriptions and restore
+  past analyses, persisted locally
+- 🔎 **Ranking search / filter / sort** — find candidates by name, filter by
+  score band, sort by score or name
 - 🗂️ **Four-page interface** — Analyze, Report, Ranking and Compare as
   separate pages with animated transitions and hash routing (`#analyze`,
   `#result`, `#ranking`, `#compare`)
