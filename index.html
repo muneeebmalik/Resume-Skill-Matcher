@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#1e3a5f" />
   </head>
@@ -29,8 +29,8 @@
     </header>
 
     <main class="wrap layout">
-      <section class="card reveal" id="analyze">
-        <h2>1. Resume & job</h2>
+      <section class="card reveal page" id="analyze" data-page="analyze">
+        <h2>📄 Analyze</h2><p class="note page-sub">Upload a resume and paste a job description to get a full match report.</p>
         <label class="upload" id="dropZone">
           <input id="resumeFile" type="file" accept=".txt,.pdf,.docx,.md" hidden />
           <span class="upload-icon">📄</span>
@@ -69,8 +69,8 @@
         <p class="note" id="statusLine">Tip: try the sample to see parsing, scoring and ranking instantly.</p>
       </section>
 
-      <section class="card reveal" id="result">
-        <h2>2. Match report</h2>
+      <section class="card reveal page" id="result" data-page="result">
+        <h2>📊 Report</h2><p class="note page-sub">Score, skill depth, explanation and quality audit for the analyzed candidate.</p>
         <div class="headline">
           <div class="donut" id="scoreDonut" aria-hidden="true"><span id="scoreText">—</span><small>MATCH</small></div>
           <div>
@@ -104,8 +104,8 @@
         <ul class="suggestions" id="suggestions"><li>Analyze a resume to get suggestions.</li></ul>
       </section>
 
-      <section class="card wide reveal" id="ranking">
-        <h2>3. Candidate ranking</h2>
+      <section class="card wide reveal page" id="ranking" data-page="ranking">
+        <h2>🏆 Ranking</h2>
         <p class="note">Add candidates from the analyzer, or load samples. Ranking re-scores everyone against the current job description.</p>
         <div class="stats-row">
           <div class="stat"><b id="statCandidates">0</b><span>Candidates</span></div>
@@ -128,8 +128,8 @@
           <button id="clearCandidatesBtn" type="button" class="ghost danger">Clear ranking</button>
         </div>
       </section>
-      <section class="card wide reveal" id="compare">
-        <h2>4. Compare candidates</h2>
+      <section class="card wide reveal page" id="compare" data-page="compare">
+        <h2>⚖️ Compare</h2>
         <p class="note">Pick two candidates from the ranking to compare them skill by skill against the current job.</p>
         <div class="compare-selects">
           <label><span>Candidate A</span><select id="compareA"></select></label>
@@ -149,14 +149,14 @@
       <p>SkillMatch AI is an open-source portfolio project by Muneeb Asif. Scores support screening decisions — they do not replace human review.</p>
     </footer>
 
-    <nav class="dock" aria-label="Quick navigation">
-      <a href="#analyze">📄 Analyze</a><a href="#result">📊 Report</a><a href="#ranking">🏆 Ranking</a><a href="#compare">⚖️ Compare</a>
+    <nav class="dock" aria-label="Pages">
+      <a href="#analyze" data-nav="analyze">📄 Analyze</a><a href="#result" data-nav="result">📊 Report</a><a href="#ranking" data-nav="ranking">🏆 Ranking</a><a href="#compare" data-nav="compare">⚖️ Compare</a>
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="src/matcher.js?v=3"></script>
-    <script src="src/app.js?v=3"></script>
+    <script src="src/matcher.js?v=4"></script>
+    <script src="src/app.js?v=4"></script>
   </body>
 </html>

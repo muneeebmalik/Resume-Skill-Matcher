@@ -212,7 +212,9 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   ["dragleave", "drop"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("drag"); }));
   dropZone.addEventListener("drop", (e) => handleFile(e.dataTransfer.files[0]));
 
-  $("analyzeBtn").addEventListener("click", () => { if (analyze()) toast("Match analyzed"); });
+  $("analyzeBtn").addEventListener("click", () => {
+    if (analyze()) { toast("Match analyzed"); showPage("result"); }
+  });
   $("sampleBtn").addEventListener("click", () => {
     $("resumeText").value = SAMPLE_RESUME;
     $("jdText").value = SAMPLE_JD;
@@ -226,7 +228,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     candidates.push({ name, resumeText: result.resumeText });
     saveCandidates(); renderRanking();
     toast(`${name} added to ranking`);
-    document.getElementById("ranking").scrollIntoView({ behavior: "smooth" });
+    showPage("ranking");
   });
   $("sampleCandidatesBtn").addEventListener("click", () => {
     if (!$("jdText").value.trim()) $("jdText").value = SAMPLE_JD;
@@ -306,6 +308,21 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   });
 
 
+
+  const PAGES = ["analyze", "result", "ranking", "compare"];
+  function showPage(page, pushHash = true) {
+    if (!PAGES.includes(page)) page = "analyze";
+    document.querySelectorAll(".page").forEach((el) =>
+      el.classList.toggle("active", el.dataset.page === page));
+    document.querySelectorAll("[data-nav]").forEach((el) =>
+      el.classList.toggle("active", el.dataset.nav === page));
+    if (pushHash && location.hash !== `#${page}`) history.replaceState(null, "", `#${page}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  document.querySelectorAll("[data-nav]").forEach((el) =>
+    el.addEventListener("click", (e) => { e.preventDefault(); showPage(el.dataset.nav); }));
+  window.addEventListener("hashchange", () => showPage(location.hash.slice(1), false));
+
   const themeBtn = $("themeBtn");
   const applyTheme = (theme) => {
     document.documentElement.dataset.theme = theme;
@@ -342,4 +359,5 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   $("jdText").value = SAMPLE_JD;
   analyze();
   renderRanking();
+  showPage(location.hash.slice(1) || "analyze", false);
 })();

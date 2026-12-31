@@ -39,6 +39,9 @@ suggestions, and candidate ranking.
 - 🔍 **Skill depth + score explanation** — Strong/Working/Basic evidence per
   skill (mentions + experience-section presence) and per-skill points with reasons
 - ⚖️ **Candidate comparison** — side-by-side skill table for any two candidates
+- 🗂️ **Four-page interface** — Analyze, Report, Ranking and Compare as
+  separate pages with animated transitions and hash routing (`#analyze`,
+  `#result`, `#ranking`, `#compare`)
 - 🌙 Dark mode, glassmorphism UI, mobile-friendly floating dock
 - ⚙️ **FastAPI backend** — parse/match/rank APIs, candidate CRUD,
   MongoDB Atlas or SQLite storage, Docker support
