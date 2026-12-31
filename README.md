@@ -1,0 +1,81 @@
+# SkillMatch AI 🎯
+
+**AI-Powered Resume Parser and Intelligent Skill Matching System**
+
+Upload a resume, paste a job description — SkillMatch parses the resume,
+compares skills intelligently (related skills earn partial credit), and
+produces a transparent match score with matched skills, missing skills,
+suggestions, and candidate ranking.
+
+**[▶ Live demo](https://muneeebmalik.github.io/Resume-Skill-Matcher/)**
+
+[![CI](https://github.com/muneeebmalik/Resume-Skill-Matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/muneeebmalik/Resume-Skill-Matcher/actions/workflows/ci.yml)
+
+## Screenshot
+
+![SkillMatch AI home screen](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F&screenshot=true&meta=false&embed=screenshot.url)
+
+## Features
+
+- 📄 **Resume parsing** — PDF, DOCX and TXT upload (files never leave the
+  browser) or paste text; extracts name, email, phone, links, skills,
+  experience years and education level
+- 🧠 **Intelligent skill matching** — 60+ skills with aliases
+  (ReactJS → React, postgres → PostgreSQL) and a related-skill graph
+  (Next.js requirement earns partial credit from React experience)
+- 📊 **Transparent scoring** — 70% skills + 20% experience + 10% education,
+  with per-area bars and a verdict
+- ❌ **Missing skills + suggestions** — exactly what to learn or highlight
+- 🏆 **Candidate ranking** — add candidates, rank them against any job,
+  dashboard stats, persisted locally
+- 🌙 Dark mode, glassmorphism UI, mobile-friendly floating dock
+- ⚙️ **FastAPI backend** — parse/match/rank APIs, candidate CRUD,
+  MongoDB Atlas or SQLite storage, Docker support
+
+## How scoring works
+
+| Area | Weight | Logic |
+| --- | --- | --- |
+| Skills | 70% | Exact match = 1 point, related skill = 0.5 points |
+| Experience | 20% | Candidate years vs years asked in the JD (capped) |
+| Education | 10% | Candidate level vs level asked in the JD |
+
+Scores support screening decisions — they do not replace human review.
+
+## Run locally
+
+```bash
+npm start          # frontend on http://localhost:8000
+npm test           # 8 unit tests for the matching engine
+
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000   # API docs at /docs
+```
+
+## Project structure
+
+```
+index.html / styles.css     Glass UI
+src/matcher.js              Parsing + matching engine (browser + Node)
+src/app.js                  UI logic, PDF/DOCX reading, ranking
+tests/                      Engine unit tests
+backend/app/engine.py       Python port of the engine
+backend/app/main.py         FastAPI endpoints
+backend/app/db.py           MongoDB / SQLite candidate storage
+backend/tests/              API tests
+```
+
+## Roadmap
+
+- [ ] Bulk resume upload (zip / multiple files)
+- [ ] Semantic embeddings matching (Sentence Transformers)
+- [ ] OCR for scanned resumes
+- [ ] Recruiter accounts + saved jobs
+- [ ] Deploy backend + connect frontend
+
+## Author
+
+Muneeb Asif — BS Computer Science, IISAT Gujranwala.
+Built as a portfolio project; concept inspired by final-year project themes
+in AI-based recruitment.

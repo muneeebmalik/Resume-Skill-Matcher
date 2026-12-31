@@ -1,0 +1,1 @@
+{"description":"AI-powered resume parser and intelligent skill matching system.","license":"MIT","name":"skillmatch-ai","private":true,"scripts":{"start":"python3 -m http.server 8000","test":"node --test tests/*.test.js"},"version":"0.1.0"}

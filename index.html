@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SkillMatch AI — Resume Parser & Intelligent Skill Matching</title>
+    <meta name="description" content="Upload a resume, paste a job description, and get an AI-style match score with matched skills, missing skills, and candidate ranking." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=1" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1e3a5f" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="hero-top">
+          <p class="eyebrow">🎯 SkillMatch AI</p>
+          <button id="themeBtn" type="button" class="theme-btn">🌙 Dark</button>
+        </div>
+        <h1>Right candidate. <span>Right job.</span> In seconds.</h1>
+        <p class="lede">Upload a resume, paste a job description — SkillMatch parses the resume, compares skills intelligently (related skills earn partial credit), and scores the match with clear reasons.</p>
+        <div class="hero-pills" aria-hidden="true">
+          <span>📄 Resume parsing</span><span>🧠 Skill matching</span><span>📊 Match score</span><span>🏆 Candidate ranking</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap layout">
+      <section class="card reveal" id="analyze">
+        <h2>1. Resume & job</h2>
+        <label class="upload" id="dropZone">
+          <input id="resumeFile" type="file" accept=".txt,.pdf,.docx,.md" hidden />
+          <span class="upload-icon">📄</span>
+          <strong>Upload resume</strong>
+          <small>PDF, DOCX or TXT — or paste text below. Files never leave your browser.</small>
+        </label>
+        <label>
+          <span>Resume text</span>
+          <textarea id="resumeText" rows="9" placeholder="Paste resume text here…"></textarea>
+        </label>
+        <label>
+          <span>Job title</span>
+          <input id="jobTitle" type="text" value="Frontend Developer" />
+        </label>
+        <label>
+          <span>Job description</span>
+          <textarea id="jdText" rows="7" placeholder="Paste job description here…"></textarea>
+        </label>
+        <div class="actions">
+          <button id="analyzeBtn" type="button">✨ Analyze match</button>
+          <button id="sampleBtn" type="button" class="ghost">Load sample</button>
+          <button id="addCandidateBtn" type="button" class="ghost">➕ Add to ranking</button>
+        </div>
+        <p class="note" id="statusLine">Tip: try the sample to see parsing, scoring and ranking instantly.</p>
+      </section>
+
+      <section class="card reveal" id="result">
+        <h2>2. Match report</h2>
+        <div class="headline">
+          <div class="donut" id="scoreDonut" aria-hidden="true"><span id="scoreText">—</span><small>MATCH</small></div>
+          <div>
+            <p id="verdict">Run an analysis</p>
+            <strong id="candidateName">No candidate yet</strong>
+            <span id="candidateMeta">Parsed details will appear here.</span>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="bar-row"><span>Skills</span><div class="track"><div class="fill" id="skillBar"></div></div><b id="skillScore">—</b></div>
+          <div class="bar-row"><span>Experience</span><div class="track"><div class="fill" id="expBar"></div></div><b id="expScore">—</b></div>
+          <div class="bar-row"><span>Education</span><div class="track"><div class="fill" id="eduBar"></div></div><b id="eduScore">—</b></div>
+        </div>
+        <h3>✅ Matched skills</h3>
+        <div class="chips" id="matchedChips"><span class="empty">—</span></div>
+        <h3>🔗 Related skills (partial credit)</h3>
+        <div class="chips" id="relatedChips"><span class="empty">—</span></div>
+        <h3>❌ Missing skills</h3>
+        <div class="chips" id="missingChips"><span class="empty">—</span></div>
+        <h3>💡 Suggestions</h3>
+        <ul class="suggestions" id="suggestions"><li>Analyze a resume to get suggestions.</li></ul>
+      </section>
+
+      <section class="card wide reveal" id="ranking">
+        <h2>3. Candidate ranking</h2>
+        <p class="note">Add candidates from the analyzer, or load samples. Ranking re-scores everyone against the current job description.</p>
+        <div class="stats-row">
+          <div class="stat"><b id="statCandidates">0</b><span>Candidates</span></div>
+          <div class="stat"><b id="statAvg">—</b><span>Average score</span></div>
+          <div class="stat"><b id="statTop">—</b><span>Top score</span></div>
+          <div class="stat"><b id="statStrong">0</b><span>Strong matches</span></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Candidate</th><th>Score</th><th>Verdict</th><th>Top matched skills</th><th>Missing</th><th></th></tr></thead>
+            <tbody id="rankBody"><tr><td colspan="7" class="empty">No candidates yet.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button id="sampleCandidatesBtn" type="button" class="ghost">Load sample candidates</button>
+          <button id="clearCandidatesBtn" type="button" class="ghost danger">Clear ranking</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap footer">
+      <p>SkillMatch AI is an open-source portfolio project by Muneeb Asif. Scores support screening decisions — they do not replace human review.</p>
+    </footer>
+
+    <nav class="dock" aria-label="Quick navigation">
+      <a href="#analyze">📄 Analyze</a><a href="#result">📊 Report</a><a href="#ranking">🏆 Ranking</a>
+    </nav>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="src/matcher.js?v=1"></script>
+    <script src="src/app.js?v=1"></script>
+  </body>
+</html>

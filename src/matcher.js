@@ -1,0 +1,278 @@
+"use strict";
+/* SkillMatch AI engine: resume parsing + intelligent skill matching.
+   Pure functions, shared by browser UI and Node tests. */
+
+const SKILL_ALIASES = {
+  JavaScript: ["javascript", "js", "ecmascript"],
+  TypeScript: ["typescript", "ts"],
+  React: ["react", "react.js", "reactjs"],
+  "Next.js": ["next.js", "nextjs", "next js"],
+  "Node.js": ["node.js", "nodejs", "node js"],
+  Express: ["express", "express.js"],
+  Python: ["python"],
+  FastAPI: ["fastapi", "fast api"],
+  Django: ["django"],
+  Flask: ["flask"],
+  Java: ["java"],
+  "Spring Boot": ["spring boot", "springboot"],
+  "C++": ["c++", "cpp"],
+  "C#": ["c#", "csharp"],
+  ".NET": [".net", "dotnet", "asp.net"],
+  PHP: ["php"],
+  Laravel: ["laravel"],
+  SQL: ["sql"],
+  MySQL: ["mysql"],
+  PostgreSQL: ["postgresql", "postgres"],
+  MongoDB: ["mongodb", "mongo"],
+  Redis: ["redis"],
+  HTML: ["html", "html5"],
+  CSS: ["css", "css3"],
+  Tailwind: ["tailwind", "tailwindcss"],
+  "REST API": ["rest api", "restful", "rest apis"],
+  GraphQL: ["graphql"],
+  Docker: ["docker"],
+  Kubernetes: ["kubernetes", "k8s"],
+  AWS: ["aws", "amazon web services"],
+  Azure: ["azure"],
+  GCP: ["gcp", "google cloud"],
+  Git: ["git", "github", "gitlab"],
+  "CI/CD": ["ci/cd", "cicd", "continuous integration"],
+  Linux: ["linux", "ubuntu"],
+  "Machine Learning": ["machine learning", "ml models", "ml"],
+  "Deep Learning": ["deep learning", "neural networks", "neural network"],
+  NLP: ["nlp", "natural language processing"],
+  "Computer Vision": ["computer vision", "opencv"],
+  TensorFlow: ["tensorflow"],
+  PyTorch: ["pytorch"],
+  "scikit-learn": ["scikit-learn", "sklearn"],
+  Pandas: ["pandas"],
+  NumPy: ["numpy"],
+  "Data Analysis": ["data analysis", "data analytics"],
+  "Power BI": ["power bi", "powerbi"],
+  Tableau: ["tableau"],
+  Excel: ["excel", "microsoft excel"],
+  Flutter: ["flutter"],
+  Dart: ["dart"],
+  Kotlin: ["kotlin"],
+  Swift: ["swift"],
+  "React Native": ["react native"],
+  Android: ["android"],
+  iOS: ["ios"],
+  Firebase: ["firebase"],
+  Testing: ["unit testing", "jest", "pytest", "testing"],
+  Agile: ["agile", "scrum"],
+  Figma: ["figma"],
+  "UI/UX": ["ui/ux", "ux design", "ui design"],
+  WordPress: ["wordpress"],
+  Shopify: ["shopify"],
+  SEO: ["seo"],
+  "Cyber Security": ["cyber security", "cybersecurity", "information security"],
+  Networking: ["networking", "tcp/ip", "ccna"],
+  Blockchain: ["blockchain", "solidity", "web3"],
+  "Data Structures": ["data structures", "algorithms", "dsa"],
+  OOP: ["oop", "object oriented", "object-oriented"],
+  DBMS: ["dbms", "database management"],
+  "System Design": ["system design"],
+  Microservices: ["microservices", "micro-services"],
+};
+
+/* Related-skill graph: partial credit when a related skill is present. */
+const RELATED = {
+  React: ["Next.js", "React Native", "JavaScript"],
+  "Next.js": ["React"],
+  "Node.js": ["Express", "JavaScript"],
+  Express: ["Node.js"],
+  FastAPI: ["Python", "Flask", "Django"],
+  Django: ["Python", "Flask"],
+  Flask: ["Python", "FastAPI"],
+  PostgreSQL: ["MySQL", "SQL"],
+  MySQL: ["PostgreSQL", "SQL"],
+  MongoDB: ["Redis"],
+  TypeScript: ["JavaScript"],
+  JavaScript: ["TypeScript"],
+  TensorFlow: ["PyTorch", "Deep Learning"],
+  PyTorch: ["TensorFlow", "Deep Learning"],
+  "Machine Learning": ["Deep Learning", "scikit-learn", "Data Analysis"],
+  Flutter: ["Dart", "React Native"],
+  Kotlin: ["Android", "Java"],
+  Swift: ["iOS"],
+  Docker: ["Kubernetes", "CI/CD"],
+  AWS: ["Azure", "GCP"],
+};
+
+const EDUCATION_LEVELS = [
+  { label: "PhD", rank: 5, patterns: ["phd", "ph.d", "doctorate"] },
+  { label: "Master's", rank: 4, patterns: ["master", "msc", "m.sc", "mba", "mphil", "m.phil", "ms "] },
+  { label: "Bachelor's", rank: 3, patterns: ["bachelor", "bsc", "b.sc", "bs ", "bcs", "bba", "be ", "b.e", "bscs", "bsse", "bsit"] },
+  { label: "Diploma / Associate", rank: 2, patterns: ["diploma", "associate degree", "dae"] },
+  { label: "Intermediate", rank: 1, patterns: ["intermediate", "fsc", "fa ", "a-level", "a level"] },
+];
+
+function normalise(text = "") {
+  return ` ${String(text).toLowerCase().replace(/[^a-z0-9+#./\s-]/g, " ").replace(/\s+/g, " ")} `;
+}
+
+function extractSkills(text = "") {
+  const haystack = normalise(text);
+  const found = [];
+  for (const [skill, aliases] of Object.entries(SKILL_ALIASES)) {
+    const hit = aliases.some((alias) => {
+      const needle = alias.toLowerCase();
+      if (needle.length <= 2) return haystack.includes(` ${needle} `);
+      return haystack.includes(needle);
+    });
+    if (hit) found.push(skill);
+  }
+  return found;
+}
+
+function extractEmail(text = "") {
+  const match = String(text).match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  return match ? match[0] : null;
+}
+
+function extractPhone(text = "") {
+  const match = String(text).match(/(\+?\d[\d\s-]{8,}\d)/);
+  return match ? match[1].trim() : null;
+}
+
+function extractLinks(text = "") {
+  const links = String(text).match(/(https?:\/\/[^\s]+|(?:github|linkedin)\.com\/[^\s]+)/gi) || [];
+  return [...new Set(links.map((l) => l.replace(/[),.]$/, "")))];
+}
+
+function extractName(text = "") {
+  const lines = String(text).split(/\n/).map((l) => l.trim()).filter(Boolean);
+  for (const line of lines.slice(0, 5)) {
+    if (line.length > 40 || /@|http|resume|cv|curriculum/i.test(line)) continue;
+    if (/^[A-Za-z][A-Za-z .'-]{2,}$/.test(line) && line.split(" ").length <= 4) return line;
+  }
+  return null;
+}
+
+function extractExperienceYears(text = "") {
+  const lower = String(text).toLowerCase();
+  let best = 0;
+  const patterns = [
+    /(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience|exp)/g,
+    /experience\s*(?:of|:)?\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of lower.matchAll(pattern)) best = Math.max(best, Number(match[1]));
+  }
+  if (!best) {
+    const years = [...lower.matchAll(/\b(20\d{2})\s*[-–—]\s*(20\d{2}|present|current|now)\b/g)];
+    for (const [, start, end] of years) {
+      const endYear = /present|current|now/.test(end) ? new Date().getFullYear() : Number(end);
+      best = Math.max(best, endYear - Number(start));
+    }
+  }
+  return best;
+}
+
+function extractEducation(text = "") {
+  const haystack = normalise(text);
+  for (const level of EDUCATION_LEVELS) {
+    if (level.patterns.some((p) => haystack.includes(p))) return level;
+  }
+  return { label: "Not specified", rank: 0 };
+}
+
+function parseResume(text = "") {
+  return {
+    name: extractName(text),
+    email: extractEmail(text),
+    phone: extractPhone(text),
+    links: extractLinks(text),
+    skills: extractSkills(text),
+    experienceYears: extractExperienceYears(text),
+    education: extractEducation(text).label,
+    educationRank: extractEducation(text).rank,
+    wordCount: String(text).split(/\s+/).filter(Boolean).length,
+  };
+}
+
+function requiredExperience(jdText = "") {
+  const match = String(jdText).toLowerCase().match(/(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)/);
+  return match ? Number(match[1]) : 0;
+}
+
+/**
+ * Match a parsed resume against a job description.
+ * Score = 70% skills (related skills earn half credit)
+ *       + 20% experience + 10% education.
+ */
+function matchResume(resume, jdText = "") {
+  const requiredSkills = extractSkills(jdText);
+  const candidateSkills = new Set(resume.skills || []);
+  const matched = [];
+  const related = [];
+  const missing = [];
+  let skillPoints = 0;
+
+  for (const skill of requiredSkills) {
+    if (candidateSkills.has(skill)) {
+      matched.push(skill);
+      skillPoints += 1;
+    } else {
+      const via = (RELATED[skill] || []).find((r) => candidateSkills.has(r));
+      if (via) {
+        related.push({ skill, via });
+        skillPoints += 0.5;
+      } else {
+        missing.push(skill);
+      }
+    }
+  }
+
+  const skillScore = requiredSkills.length ? (skillPoints / requiredSkills.length) * 100 : 0;
+  const reqExp = requiredExperience(jdText);
+  const expScore = reqExp ? Math.min(100, ((resume.experienceYears || 0) / reqExp) * 100) : 100;
+  const jdEducation = extractEducation(jdText);
+  const eduScore = jdEducation.rank
+    ? Math.min(100, ((resume.educationRank || 0) / jdEducation.rank) * 100)
+    : 100;
+
+  const overall = Math.round(skillScore * 0.7 + expScore * 0.2 + eduScore * 0.1);
+  const verdict =
+    overall >= 80 ? "Strong match" :
+    overall >= 60 ? "Good match" :
+    overall >= 40 ? "Partial match" : "Weak match";
+
+  const suggestions = [];
+  if (missing.length) suggestions.push(`Add or learn: ${missing.slice(0, 5).join(", ")}`);
+  if (reqExp && (resume.experienceYears || 0) < reqExp)
+    suggestions.push(`Role asks ${reqExp}+ years; highlight projects/internships to close the gap.`);
+  if (!resume.email) suggestions.push("Add a professional email address to the resume.");
+  if (!resume.links?.length) suggestions.push("Add GitHub/LinkedIn links to strengthen the profile.");
+  if (matched.length) suggestions.push(`Lead with your strongest matches: ${matched.slice(0, 4).join(", ")}.`);
+
+  return {
+    overall,
+    verdict,
+    skillScore: Math.round(skillScore),
+    experienceScore: Math.round(expScore),
+    educationScore: Math.round(eduScore),
+    requiredSkills,
+    matchedSkills: matched,
+    relatedSkills: related,
+    missingSkills: missing,
+    requiredExperienceYears: reqExp,
+    suggestions,
+  };
+}
+
+function rankCandidates(candidates, jdText = "") {
+  return candidates
+    .map((candidate) => ({
+      ...candidate,
+      match: matchResume(candidate.parsed || parseResume(candidate.resumeText || ""), jdText),
+    }))
+    .sort((a, b) => b.match.overall - a.match.overall);
+}
+
+const api = {
+  SKILL_ALIASES, RELATED, extractSkills, parseResume, matchResume, rankCandidates,
+};
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+if (typeof window !== "undefined") window.SkillMatcher = api;

@@ -1,0 +1,355 @@
+{
+ "aliases": {
+  "JavaScript": [
+   "javascript",
+   "js",
+   "ecmascript"
+  ],
+  "TypeScript": [
+   "typescript",
+   "ts"
+  ],
+  "React": [
+   "react",
+   "react.js",
+   "reactjs"
+  ],
+  "Next.js": [
+   "next.js",
+   "nextjs",
+   "next js"
+  ],
+  "Node.js": [
+   "node.js",
+   "nodejs",
+   "node js"
+  ],
+  "Express": [
+   "express",
+   "express.js"
+  ],
+  "Python": [
+   "python"
+  ],
+  "FastAPI": [
+   "fastapi",
+   "fast api"
+  ],
+  "Django": [
+   "django"
+  ],
+  "Flask": [
+   "flask"
+  ],
+  "Java": [
+   "java"
+  ],
+  "Spring Boot": [
+   "spring boot",
+   "springboot"
+  ],
+  "C++": [
+   "c++",
+   "cpp"
+  ],
+  "C#": [
+   "c#",
+   "csharp"
+  ],
+  ".NET": [
+   ".net",
+   "dotnet",
+   "asp.net"
+  ],
+  "PHP": [
+   "php"
+  ],
+  "Laravel": [
+   "laravel"
+  ],
+  "SQL": [
+   "sql"
+  ],
+  "MySQL": [
+   "mysql"
+  ],
+  "PostgreSQL": [
+   "postgresql",
+   "postgres"
+  ],
+  "MongoDB": [
+   "mongodb",
+   "mongo"
+  ],
+  "Redis": [
+   "redis"
+  ],
+  "HTML": [
+   "html",
+   "html5"
+  ],
+  "CSS": [
+   "css",
+   "css3"
+  ],
+  "Tailwind": [
+   "tailwind",
+   "tailwindcss"
+  ],
+  "REST API": [
+   "rest api",
+   "restful",
+   "rest apis"
+  ],
+  "GraphQL": [
+   "graphql"
+  ],
+  "Docker": [
+   "docker"
+  ],
+  "Kubernetes": [
+   "kubernetes",
+   "k8s"
+  ],
+  "AWS": [
+   "aws",
+   "amazon web services"
+  ],
+  "Azure": [
+   "azure"
+  ],
+  "GCP": [
+   "gcp",
+   "google cloud"
+  ],
+  "Git": [
+   "git",
+   "github",
+   "gitlab"
+  ],
+  "CI/CD": [
+   "ci/cd",
+   "cicd",
+   "continuous integration"
+  ],
+  "Linux": [
+   "linux",
+   "ubuntu"
+  ],
+  "Machine Learning": [
+   "machine learning",
+   "ml models",
+   "ml"
+  ],
+  "Deep Learning": [
+   "deep learning",
+   "neural networks",
+   "neural network"
+  ],
+  "NLP": [
+   "nlp",
+   "natural language processing"
+  ],
+  "Computer Vision": [
+   "computer vision",
+   "opencv"
+  ],
+  "TensorFlow": [
+   "tensorflow"
+  ],
+  "PyTorch": [
+   "pytorch"
+  ],
+  "scikit-learn": [
+   "scikit-learn",
+   "sklearn"
+  ],
+  "Pandas": [
+   "pandas"
+  ],
+  "NumPy": [
+   "numpy"
+  ],
+  "Data Analysis": [
+   "data analysis",
+   "data analytics"
+  ],
+  "Power BI": [
+   "power bi",
+   "powerbi"
+  ],
+  "Tableau": [
+   "tableau"
+  ],
+  "Excel": [
+   "excel",
+   "microsoft excel"
+  ],
+  "Flutter": [
+   "flutter"
+  ],
+  "Dart": [
+   "dart"
+  ],
+  "Kotlin": [
+   "kotlin"
+  ],
+  "Swift": [
+   "swift"
+  ],
+  "React Native": [
+   "react native"
+  ],
+  "Android": [
+   "android"
+  ],
+  "iOS": [
+   "ios"
+  ],
+  "Firebase": [
+   "firebase"
+  ],
+  "Testing": [
+   "unit testing",
+   "jest",
+   "pytest",
+   "testing"
+  ],
+  "Agile": [
+   "agile",
+   "scrum"
+  ],
+  "Figma": [
+   "figma"
+  ],
+  "UI/UX": [
+   "ui/ux",
+   "ux design",
+   "ui design"
+  ],
+  "WordPress": [
+   "wordpress"
+  ],
+  "Shopify": [
+   "shopify"
+  ],
+  "SEO": [
+   "seo"
+  ],
+  "Cyber Security": [
+   "cyber security",
+   "cybersecurity",
+   "information security"
+  ],
+  "Networking": [
+   "networking",
+   "tcp/ip",
+   "ccna"
+  ],
+  "Blockchain": [
+   "blockchain",
+   "solidity",
+   "web3"
+  ],
+  "Data Structures": [
+   "data structures",
+   "algorithms",
+   "dsa"
+  ],
+  "OOP": [
+   "oop",
+   "object oriented",
+   "object-oriented"
+  ],
+  "DBMS": [
+   "dbms",
+   "database management"
+  ],
+  "System Design": [
+   "system design"
+  ],
+  "Microservices": [
+   "microservices",
+   "micro-services"
+  ]
+ },
+ "related": {
+  "React": [
+   "Next.js",
+   "React Native",
+   "JavaScript"
+  ],
+  "Next.js": [
+   "React"
+  ],
+  "Node.js": [
+   "Express",
+   "JavaScript"
+  ],
+  "Express": [
+   "Node.js"
+  ],
+  "FastAPI": [
+   "Python",
+   "Flask",
+   "Django"
+  ],
+  "Django": [
+   "Python",
+   "Flask"
+  ],
+  "Flask": [
+   "Python",
+   "FastAPI"
+  ],
+  "PostgreSQL": [
+   "MySQL",
+   "SQL"
+  ],
+  "MySQL": [
+   "PostgreSQL",
+   "SQL"
+  ],
+  "MongoDB": [
+   "Redis"
+  ],
+  "TypeScript": [
+   "JavaScript"
+  ],
+  "JavaScript": [
+   "TypeScript"
+  ],
+  "TensorFlow": [
+   "PyTorch",
+   "Deep Learning"
+  ],
+  "PyTorch": [
+   "TensorFlow",
+   "Deep Learning"
+  ],
+  "Machine Learning": [
+   "Deep Learning",
+   "scikit-learn",
+   "Data Analysis"
+  ],
+  "Flutter": [
+   "Dart",
+   "React Native"
+  ],
+  "Kotlin": [
+   "Android",
+   "Java"
+  ],
+  "Swift": [
+   "iOS"
+  ],
+  "Docker": [
+   "Kubernetes",
+   "CI/CD"
+  ],
+  "AWS": [
+   "Azure",
+   "GCP"
+  ]
+ }
+}
