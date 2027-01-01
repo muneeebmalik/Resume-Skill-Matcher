@@ -3,7 +3,7 @@
 import json
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 DB_PATH = Path(os.environ.get("SKILLMATCH_DB_PATH", Path(__file__).parent.parent / "skillmatch.db"))
@@ -46,7 +46,7 @@ def init_db() -> None:
 
 
 def create_candidate(name: str, resume_text: str, parsed: dict) -> dict:
-    created = datetime.now(timezone.utc).isoformat()
+    created = datetime.now(UTC).isoformat()
     if using_mongo():
         doc = {"schemaVersion": 2, "name": name, "resumeText": resume_text,
                "parsed": parsed, "createdAt": created}
