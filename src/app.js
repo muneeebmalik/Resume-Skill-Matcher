@@ -192,6 +192,10 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     const jdText = $("jdText").value.trim() || SAMPLE_JD;
     const ranked = rankCandidates(candidates, jdText);
     $("statCandidates").textContent = ranked.length;
+    $("homeCandidates").textContent = ranked.length;
+    $("homeAvg").textContent = ranked.length
+      ? `${Math.round(ranked.reduce((sum, c) => sum + c.score, 0) / ranked.length)}%` : "—";
+    $("homeStrong").textContent = ranked.filter((c) => c.score >= 80).length;
     $("statAvg").textContent = ranked.length
       ? `${Math.round(ranked.reduce((s, c) => s + c.match.overall, 0) / ranked.length)}%` : "—";
     $("statTop").textContent = ranked.length ? `${ranked[0].match.overall}%` : "—";
