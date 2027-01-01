@@ -28,7 +28,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="SkillMatch AI API",
     description="AI-powered resume parser and intelligent skill matching.",
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
 )
 
@@ -38,8 +38,8 @@ _DEFAULT_ORIGINS = [
     "http://localhost:8000", "http://127.0.0.1:8000",
     "https://muneeebmalik.github.io",
 ]
-ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()] \
-    or _DEFAULT_ORIGINS
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",")
+                   if o.strip() and o.strip() != "*"] or _DEFAULT_ORIGINS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -51,7 +51,9 @@ app.add_middleware(
 
 MAX_BODY_BYTES = 6_000_000          # hard payload cap (rank: 50 x ~100k resumes)
 RATE_LIMIT = 300                    # requests per IP per minute
+POST_RATE_LIMIT = 120               # writes/analysis are the expensive path
 _hits: dict[str, deque] = defaultdict(deque)
+_post_hits: dict[str, deque] = defaultdict(deque)
 
 
 class GuardMiddleware(BaseHTTPMiddleware):
@@ -59,14 +61,26 @@ class GuardMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         now = time.monotonic()
-        bucket = _hits[request.client.host if request.client else "unknown"]
-        while bucket and bucket[0] < now - 60:
-            bucket.popleft()
-        if len(bucket) >= RATE_LIMIT:
+        client = request.client.host if request.client else "unknown"
+
+        def over_limit(store: dict, limit: int) -> bool:
+            bucket = store[client]
+            while bucket and bucket[0] < now - 60:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                return True
+            bucket.append(now)
+            if len(store) > 10_000:  # prune expired buckets; never reset all limits
+                for key in [k for k, b in store.items() if not b or b[-1] < now - 60]:
+                    del store[key]
+            return False
+
+        if over_limit(_hits, RATE_LIMIT) or (
+                request.method == "POST" and over_limit(_post_hits, POST_RATE_LIMIT)):
             return JSONResponse({"detail": "Too many requests"}, status_code=429)
-        bucket.append(now)
-        if len(_hits) > 10_000:     # bound memory from spoofed/churning IPs
-            _hits.clear()
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+            return JSONResponse({"detail": "Payload too large"}, status_code=413)
         body = await request.body()
         if len(body) > MAX_BODY_BYTES:
             return JSONResponse({"detail": "Payload too large"}, status_code=413)
@@ -86,6 +100,11 @@ def require_api_key(x_api_key: str = Header(default="")) -> None:
     candidate CRUD + ranking require it (constant-time compare). Set it in
     every deployed environment; unset = local-development mode only."""
     expected = os.environ.get("SKILLMATCH_API_KEY", "").strip()
+    if not expected and db.using_mongo():
+        # A configured production DB with no key must fail closed, not serve
+        # candidate PII to the internet because an env var was forgotten.
+        raise HTTPException(status_code=503,
+                            detail="SKILLMATCH_API_KEY must be set when MONGODB_URI is configured")
     if expected and not secrets.compare_digest(x_api_key, expected):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
@@ -177,7 +196,8 @@ def rank(request: RankRequest) -> list[dict]:
          "resumeText": c["resumeText"]}
         for c in candidates
     ]
-    return rank_candidates(normalised, request.jobDescription)
+    ranked = rank_candidates(normalised, request.jobDescription)
+    return [{"name": c["name"], "match": c["match"]} for c in ranked]
 
 
 @app.post("/api/analyze")
