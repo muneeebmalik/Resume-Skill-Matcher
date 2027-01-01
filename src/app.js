@@ -35,83 +35,18 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   ];
 
 
-  /* ---- Versioned, validated local storage (v2) with v1 migration ----
-     Resume text is untrusted: every stored record is shape-checked and
-     length-capped on load, and every value rendered into HTML is escaped. */
-  const STORE = {
-    candidates: "skillmatch:v2:candidates",
-    jobs: "skillmatch:v2:jobs",
-    history: "skillmatch:v2:history",
-  };
-  const LEGACY = {
-    candidates: "skillmatch-candidates",
-    jobs: "skillmatch-jobs",
-    history: "skillmatch-history",
-  };
-  const MAX_TEXT = 200_000;
-  const uid = () => (window.crypto?.randomUUID
-    ? window.crypto.randomUUID()
-    : `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
-  const esc = (value) => String(value ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  const cleanText = (value, max) => (typeof value === "string" ? value.slice(0, max) : "");
-  const initialsOf = (name) => {
-    const words = String(name || "").split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w[0] || ""));
-    return (words.slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
-  };
-
-  function loadList(kind, validate, cap) {
-    const read = (key) => {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        const items = Array.isArray(parsed) ? parsed
-          : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
-        return items ? items.map(validate).filter(Boolean).slice(0, cap) : [];
-      } catch { return []; }
-    };
-    let items = read(STORE[kind]);
-    if (items === null) {           // first run on v2: migrate legacy keys
-      items = read(LEGACY[kind]) || [];
-      if (saveList(kind, items, true)) {
-        try { localStorage.removeItem(LEGACY[kind]); } catch { /* private mode */ }
-      }
-    }
-    return items;
-  }
+  /* ---- Storage/text-safety helpers live in src/store.js (Pass 4 split) ---- */
+  const { MAX_TEXT, uid, esc, initialsOf, loadList, validCandidate, validJob, validHistory } =
+    window.SkillStore;
   let storageWarned = false;
-  function saveList(kind, items, silent = false) {
-    try {
-      localStorage.setItem(STORE[kind], JSON.stringify({ version: 2, items }));
-      return true;
-    } catch {
-      if (!silent && !storageWarned) {
-        storageWarned = true;
-        toast("Browser storage is full or unavailable — changes will not be saved.");
-      }
-      return false;
+  function saveList(kind, items) {
+    const ok = window.SkillStore.saveList(kind, items);
+    if (!ok && !storageWarned) {
+      storageWarned = true;
+      toast("Browser storage is full or unavailable — changes will not be saved.");
     }
+    return ok;
   }
-  const validCandidate = (c) => (c && typeof c === "object" && cleanText(c.resumeText, MAX_TEXT)
-    ? { id: cleanText(c.id, 80) || uid(),
-        name: cleanText(c.name, 120).trim() || "Unnamed candidate",
-        resumeText: cleanText(c.resumeText, MAX_TEXT) }
-    : null);
-  const validJob = (j) => (j && typeof j === "object" && cleanText(j.title, 120).trim() && cleanText(j.jd, 50_000)
-    ? { id: cleanText(j.id, 80) || uid(), title: cleanText(j.title, 120).trim(), jd: cleanText(j.jd, 50_000) }
-    : null);
-  const validHistory = (h) => (h && typeof h === "object" && cleanText(h.resumeText, MAX_TEXT)
-    ? { id: cleanText(h.id, 80) || uid(),
-        name: cleanText(h.name, 120).trim() || "Unnamed candidate",
-        title: cleanText(h.title, 120).trim() || "Role",
-        score: Math.max(0, Math.min(100, Math.round(Number(h.score) || 0))),
-        when: cleanText(h.when, 60),
-        resumeText: cleanText(h.resumeText, MAX_TEXT),
-        jdText: cleanText(h.jdText, 50_000) }
-    : null);
-
   let candidates = loadList("candidates", validCandidate, 100);
   let latest = null;
   let toastTimer = null;
@@ -135,6 +70,10 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     const jdText = $("jdText").value.trim();
     if (!resumeText) { if (!quiet) toast("Paste or upload a resume first"); return null; }
     if (!jdText) { if (!quiet) toast("Paste a job description first"); return null; }
+    if (resumeText.length > MAX_TEXT || jdText.length > 50_000) {
+      if (!quiet) toast("Text is too long — resume max 200k characters, job description max 50k");
+      return null;
+    }
     const full = analyzeFull(resumeText, jdText);
     const { parsed, match } = full;
     latest = { parsed, match, resumeText, full };
@@ -191,6 +130,8 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     $("coverageDonut").style.background =
       `conic-gradient(#c65a2e ${covered / totalReq * 360}deg, rgba(31,77,58,.15) 0deg)`;
     renderTopCandidates();
+    $("printBtn").disabled = false;
+    $("copyReportBtn").disabled = false;
     if (record) saveHistory(parsed, match);
     return latest;
   }
@@ -255,7 +196,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     return `<span class="avatar mini" style="background:${colors[hash]}">${esc(initialsOf(name))}</span>`;
   }
   function renderTopCandidates() {
-    const jdText = $("jdText").value.trim() || SAMPLE_JD;
+    const jdText = $("jdText").value.trim();
     const ranked = rankCandidates(candidates, jdText).slice(0, 4);
     $("topCandidates").innerHTML = ranked.map((c) => `
       <div class="top-row">${avatarFor(c.name)}<span>${esc(c.name)}</span><b>${c.match.overall}%</b></div>`).join("")
@@ -276,7 +217,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   }
   function renderHistory() {
     $("historyList").innerHTML = history.length
-      ? history.map((h) => `<li><button type="button" class="history-item" data-history="${esc(h.id)}"><span><strong>${esc(h.name)}</strong><br><small>${esc(h.title)} · ${esc(h.when)}</small></span><span class="score-pill ${h.score >= 80 ? "strong" : h.score < 40 ? "weak" : ""}">${h.score}%</span></button></li>`).join("")
+      ? history.map((h) => `<li><button type="button" class="history-item" data-history="${esc(h.id)}"><span><strong>${esc(h.name)}</strong><br><small>${esc(h.title)} · ${esc(h.when ? new Date(h.when).toLocaleString() : "")}</small></span><span class="score-pill ${h.score >= 80 ? "strong" : h.score < 40 ? "weak" : ""}">${h.score}%</span></button></li>`).join("")
       : `<li class="empty">No analyses yet.</li>`;
     $("clearHistoryBtn").disabled = !history.length;
     document.querySelectorAll("[data-history]").forEach((el) =>
@@ -297,7 +238,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
       name: parsed.name || "Unnamed candidate",
       title: $("jobTitle").value || "Role",
       score: match.overall,
-      when: new Date().toLocaleString(),
+      when: new Date().toISOString(),
       resumeText: $("resumeText").value,
       jdText: $("jdText").value,
     });
@@ -311,7 +252,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   }
 
   function renderRanking() {
-    const jdText = $("jdText").value.trim() || SAMPLE_JD;
+    const jdText = $("jdText").value.trim();
     const ranked = rankCandidates(candidates, jdText);
     $("statCandidates").textContent = ranked.length;
     $("homeCandidates").textContent = ranked.length;
@@ -334,7 +275,10 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     if (sortMode === "name") visible = [...visible].sort((a, b) => a.name.localeCompare(b.name));
     $("exportCsvBtn").disabled = !ranked.length;
     $("clearCandidatesBtn").disabled = !ranked.length;
-    $("rankBody").innerHTML = visible.length
+    if (!jdText) $("statAvg").textContent = "—";
+    $("rankBody").innerHTML = !jdText
+      ? `<tr><td colspan="7" class="empty">Paste a job description on the Analyze page to rank candidates.</td></tr>`
+      : visible.length
       ? visible.map((c) => { const i = ranked.indexOf(c); return `<tr>
           <td>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}</td>
           <td><strong>${esc(c.name)}</strong></td>
@@ -356,7 +300,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
 
 
   function renderCompare() {
-    const jdText = $("jdText").value.trim() || SAMPLE_JD;
+    const jdText = $("jdText").value.trim();
     const ranked = rankCandidates(candidates, jdText);
     const fill = (select, preferred) => {
       const current = select.value;
@@ -366,6 +310,8 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     };
     fill($("compareA"), 0);
     fill($("compareB"), 1);
+    if (ranked.length > 1 && $("compareA").value === $("compareB").value)
+      $("compareB").value = ranked.find((c) => c.id !== $("compareA").value).id;
     const a = ranked.find((c) => c.id === $("compareA").value);
     const b = ranked.find((c) => c.id === $("compareB").value);
     if (!a || !b || a.id === b.id) {
@@ -404,7 +350,10 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     const name = file.name.toLowerCase();
     if (!/\.(pdf|docx|txt|md)$/.test(name)) throw new Error("Only PDF, DOCX, TXT or MD files are supported");
     if (file.size > MAX_FILE_BYTES) throw new Error(`"${file.name}" is larger than 8 MB`);
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    const magic = String.fromCharCode(...head);
     if (name.endsWith(".pdf")) {
+      if (!magic.startsWith("%PDF")) throw new Error(`"${file.name}" is not a real PDF file`);
       if (!window.pdfjsLib) throw new Error("PDF reader still loading, try again in a second");
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -418,6 +367,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
       return text.slice(0, MAX_TEXT);
     }
     if (name.endsWith(".docx")) {
+      if (!magic.startsWith("PK")) throw new Error(`"${file.name}" is not a real DOCX file`);
       if (!window.mammoth) throw new Error("DOCX reader still loading, try again in a second");
       const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
       return result.value.slice(0, MAX_TEXT);
@@ -439,6 +389,13 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   }
 
   $("resumeFile").addEventListener("change", (e) => { handleFile(e.target.files[0]); e.target.value = ""; });
+  [["dropZone", "resumeFile"], ["bulkLabel", "bulkFiles"]].forEach(([labelId, inputId]) => {
+    const label = $(labelId);
+    if (!label) return;
+    label.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $(inputId).click(); }
+    });
+  });
   const dropZone = $("dropZone");
   ["dragover", "dragenter"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add("drag"); }));
   ["dragleave", "drop"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("drag"); }));
@@ -459,7 +416,10 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     const result = analyze();
     if (!result) return;
     const name = result.parsed.name || `Candidate ${candidates.length + 1}`;
-    candidates = candidates.filter((c) => c.name !== name);
+    if (candidates.some((c) => c.name === name && c.resumeText === result.resumeText)) {
+      toast(`${name} is already in the ranking`); showPage("ranking"); return;
+    }
+    if (candidates.length >= 100) { toast("Ranking is full (100 candidates) — remove someone first"); return; }
     candidates.push({ id: uid(), name, resumeText: result.resumeText });
     saveCandidates(); renderRanking();
     toast(`${name} added to ranking`);
@@ -467,15 +427,20 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   });
   $("sampleCandidatesBtn").addEventListener("click", () => {
     if (!$("jdText").value.trim()) $("jdText").value = SAMPLE_JD;
-    candidates = SAMPLE_CANDIDATES.map((c) => ({ ...c, id: uid() }));
-    saveCandidates(); renderRanking(); toast("Sample candidates loaded");
+    const fresh = SAMPLE_CANDIDATES
+      .filter((s) => !candidates.some((c) => c.name === s.name && c.resumeText === s.resumeText))
+      .map((c) => ({ ...c, id: uid() }));
+    candidates = [...candidates, ...fresh].slice(0, 100);
+    saveCandidates(); renderRanking();
+    toast(fresh.length ? `${fresh.length} sample candidates added` : "Sample candidates already loaded");
   });
   $("clearCandidatesBtn").addEventListener("click", () => {
     candidates = []; saveCandidates(); renderRanking(); toast("Ranking cleared");
   });
   let rankTimer = null;
   const scheduleRanking = () => { clearTimeout(rankTimer); rankTimer = setTimeout(renderRanking, 180); };
-  $("jdText").addEventListener("input", () => { clearTemplateSelection(); scheduleRanking(); });
+  $("jdText").addEventListener("input", () => { clearTemplateSelection(); $("resultStrip").hidden = true; scheduleRanking(); });
+  $("resumeText").addEventListener("input", () => { $("resultStrip").hidden = true; $("candidateChip").hidden = true; });
   ["rankSearch", "rankFilter", "rankSort"].forEach((id) =>
     $(id).addEventListener("input", scheduleRanking));
   $("saveJobBtn").addEventListener("click", () => {
@@ -538,7 +503,9 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     analyze(false, true); renderRanking();
     toast(`${template[0]} template loaded`);
   }
-  $("jobTemplate").addEventListener("change", (e) => applyTemplate(e.target.value));
+  $("jobTemplate").addEventListener("change", (e) => {
+    if (e.target.value) applyTemplate(e.target.value); else clearTemplateSelection();
+  });
   document.querySelectorAll("[data-template]").forEach((btn) =>
     btn.addEventListener("click", () => applyTemplate(btn.dataset.template)));
 
@@ -550,6 +517,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     let added = 0;
     let skipped = 0;
     for (const file of files) {
+      if (candidates.length >= 100) { skipped += 1; continue; }
       try {
         const text = await readFile(file);
         if (!text.trim()) { skipped += 1; continue; }
@@ -558,20 +526,19 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
         added += 1;
       } catch { skipped += 1; }
     }
-    candidates = candidates.slice(-100);
     saveCandidates(); renderRanking();
     toast(`${added} candidates added and ranked${skipped ? `, ${skipped} skipped` : ""}`);
   });
 
   $("exportCsvBtn").addEventListener("click", () => {
-    const ranked = rankCandidates(candidates, $("jdText").value.trim() || SAMPLE_JD);
+    const ranked = rankCandidates(candidates, $("jdText").value.trim());
     if (!ranked.length) { toast("No candidates to export"); return; }
     const rows = [["Rank", "Candidate", "Score", "Verdict", "Matched Skills", "Missing Skills"],
       ...ranked.map((c, i) => [i + 1, c.name, c.match.overall, c.match.verdict,
         c.match.matchedSkills.join("; "), c.match.missingSkills.join("; ")])];
     const cell = (v) => {
       let text = String(v);
-      if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`; // neutralise spreadsheet formulas
+      if (/^\s*[=+\-@\t\r|]/.test(text)) text = `'${text}`; // neutralise spreadsheet formulas
       return `"${text.replace(/"/g, '""')}"`;
     };
     const csv = rows.map((r) => r.map(cell).join(",")).join("\r\n");
@@ -612,7 +579,7 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
       if (el.dataset.nav === page) el.setAttribute("aria-current", "page");
       else el.removeAttribute("aria-current");
     });
-    if (pushHash && location.hash !== `#${page}`) history.replaceState(null, "", `#${page}`);
+    if (pushHash && location.hash !== `#${page}`) window.history.replaceState(null, "", `#${page}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
     // Charts sized while their page was hidden need a redraw at real width.
     if (page === "ranking") renderRanking();
@@ -715,13 +682,18 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
         toast(`Loaded job: ${job.title}`);
       }));
   }
+  let searchOpener = null;
   function openSearch() {
+    searchOpener = document.activeElement;
     $("searchOverlay").hidden = false;
     $("globalSearch").value = "";
     renderSearch("");
     $("globalSearch").focus();
   }
-  function closeSearch() { $("searchOverlay").hidden = true; }
+  function closeSearch() {
+    $("searchOverlay").hidden = true;
+    if (searchOpener?.focus) searchOpener.focus();
+  }
   $("searchBtn").addEventListener("click", openSearch);
   $("globalSearch").addEventListener("input", (e) => renderSearch(e.target.value));
   $("searchOverlay").addEventListener("click", (e) => { if (e.target === $("searchOverlay")) closeSearch(); });
