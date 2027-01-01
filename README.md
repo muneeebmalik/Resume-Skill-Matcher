@@ -96,10 +96,11 @@ Scores support screening decisions — they do not replace human review.
 
 ```bash
 npm start          # frontend on http://localhost:8000
-npm test           # 15 unit tests for the matching engine
+npm test           # 28 frontend tests (engine, audit, UI wiring)
 
 cd backend
-pip install -r requirements.txt
+pip install -r requirements.txt   # pinned runtime dependencies
+# for tests/lint instead: pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000   # API docs at /docs
 ```
 
@@ -113,7 +114,9 @@ tests/                      Engine unit tests
 backend/app/engine.py       Python port of the engine
 backend/app/main.py         FastAPI endpoints
 backend/app/db.py           MongoDB / SQLite candidate storage
-backend/tests/              API tests
+backend/tests/              API tests (14)
+.env.example                Backend environment variables (placeholders)
+LICENSE                     MIT license
 ```
 
 ## Roadmap
@@ -130,3 +133,7 @@ backend/tests/              API tests
 Muneeb Asif — BS Computer Science, IISAT Gujranwala.
 Built as a portfolio project; concept inspired by final-year project themes
 in AI-based recruitment.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
