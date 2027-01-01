@@ -17,7 +17,7 @@ const SKILL_ALIASES = {
   "Spring Boot": ["spring boot", "springboot"],
   "C++": ["c++", "cpp"],
   "C#": ["c#", "csharp"],
-  ".NET": [".net", "dotnet", "asp.net"],
+  ".NET": [".net", "dotnet"],
   PHP: ["php"],
   Laravel: ["laravel"],
   SQL: ["sql"],
@@ -59,7 +59,7 @@ const SKILL_ALIASES = {
   Android: ["android"],
   iOS: ["ios"],
   Firebase: ["firebase"],
-  Testing: ["unit testing", "jest", "pytest", "testing"],
+  Testing: ["unit testing", "pytest", "testing"],
   Agile: ["agile", "scrum"],
   Figma: ["figma"],
   "UI/UX": ["ui/ux", "ux design", "ui design"],
@@ -114,16 +114,36 @@ function normalise(text = "") {
 
 function extractSkills(text = "") {
   const haystack = normalise(text);
-  const found = [];
+  const matchedAlias = new Map(); // skill -> alias that matched
   for (const [skill, aliases] of Object.entries(SKILL_ALIASES)) {
-    const hit = aliases.some((alias) => {
+    const hit = aliases.find((alias) => {
       const needle = alias.toLowerCase();
-      if (/^[a-z0-9 ]+$/.test(needle)) return haystack.includes(` ${needle} `);
+      // Boundary-aware, punctuation-tolerant: "TypeScript." at sentence end
+      // must match (the old " needle " check silently dropped it).
+      if (/^[a-z0-9 ]+$/.test(needle))
+        return new RegExp(`(?<![a-z0-9])${needle}(?![a-z0-9])`).test(haystack);
       return haystack.includes(needle);
     });
-    if (hit) found.push(skill);
+    if (hit) matchedAlias.set(skill, hit.toLowerCase());
   }
-  return found;
+  // Specific beats generic: "React Native" must not also count as React,
+  // "GitHub Actions" not also as Git, "ASP.NET" not also as .NET. A generic
+  // skill survives if it also occurs outside the specific mention
+  // (standalone "SQL" next to "MySQL" still counts).
+  const spans = (alias) => {
+    const out = [];
+    let i = haystack.indexOf(alias);
+    while (i !== -1) { out.push([i, i + alias.length]); i = haystack.indexOf(alias, i + 1); }
+    return out;
+  };
+  const spanCache = new Map([...matchedAlias.values()].map((a) => [a, spans(a)]));
+  return [...matchedAlias.keys()].filter((skill) => {
+    const mine = spanCache.get(matchedAlias.get(skill));
+    const coveredBySpecific = [...matchedAlias.entries()]
+      .filter(([other, alias]) => other !== skill && alias.length > matchedAlias.get(skill).length)
+      .flatMap(([, alias]) => spanCache.get(alias));
+    return !mine.every(([s, e]) => coveredBySpecific.some(([os, oe]) => s >= os && e <= oe));
+  });
 }
 
 function extractEmail(text = "") {
@@ -132,7 +152,7 @@ function extractEmail(text = "") {
 }
 
 function extractPhone(text = "") {
-  const match = String(text).match(/(\+?\d[\d\s-]{8,}\d)/);
+  const match = String(text).match(/(\+\d{1,3}[\s-]?\d{3,4}[\s-]\d{6,7}|\(?\d{3,4}\)?[\s-]\d{3,4}[\s-]\d{4})/);
   return match ? match[1].trim() : null;
 }
 
@@ -161,13 +181,19 @@ function extractExperienceYears(text = "") {
     for (const match of lower.matchAll(pattern)) best = Math.max(best, Number(match[1]));
   }
   if (!best) {
-    const years = [...lower.matchAll(/\b(20\d{2})\s*[-–—]\s*(20\d{2}|present|current|now)\b/g)];
-    for (const [, start, end] of years) {
-      const endYear = /present|current|now/.test(end) ? new Date().getFullYear() : Number(end);
-      best = Math.max(best, endYear - Number(start));
+    // Date ranges only count outside education lines (a 2022-2026 degree is
+    // not 4 years of experience).
+    const workText = lower.split(/\n/)
+      .filter((l) => !/education|university|college|bachelor|master|degree|\bbs\b|\bms\b|diploma/.test(l))
+      .join("\n");
+    const now = new Date().getFullYear();
+    for (const [, start, end] of workText.matchAll(/\b(19\d{2}|20\d{2})\s*[-–—]\s*(20\d{2}|present|current|now)\b/g)) {
+      const endYear = /present|current|now/.test(end) ? now : Number(end);
+      if (endYear >= Number(start) && endYear <= now + 1)
+        best = Math.max(best, endYear - Number(start));
     }
   }
-  return best;
+  return Math.min(50, best);
 }
 
 function extractEducation(text = "") {
@@ -179,23 +205,30 @@ function extractEducation(text = "") {
 }
 
 function parseResume(text = "") {
+  const skills = extractSkills(text);
+  const education = extractEducation(text);
   return {
     name: extractName(text),
     email: extractEmail(text),
     phone: extractPhone(text),
     links: extractLinks(text),
-    skills: extractSkills(text),
-    skillDepth: computeSkillDepth(text),
+    skills,
+    skillDepth: computeSkillDepth(text, skills),
     experienceYears: extractExperienceYears(text),
-    education: extractEducation(text).label,
-    educationRank: extractEducation(text).rank,
+    education: education.label,
+    educationRank: education.rank,
     wordCount: String(text).split(/\s+/).filter(Boolean).length,
   };
 }
 
 function requiredExperience(jdText = "") {
-  const match = String(jdText).toLowerCase().match(/(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)/);
-  return match ? Number(match[1]) : 0;
+  const lower = String(jdText).toLowerCase();
+  // "founded 10 years ago" is not a requirement: demand experience context,
+  // or an explicit "N+ years" ask.
+  const match = lower.match(/(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience|exp)/)
+    || lower.match(/experience\s*(?:of|:)?\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)/)
+    || lower.match(/(\d+(?:\.\d+)?)\+\s*(?:years?|yrs?)\b/);
+  return match ? Math.min(50, Number(match[1])) : 0;
 }
 
 /**
@@ -241,13 +274,24 @@ function matchResume(resume, jdText = "") {
     ? Math.min(100, ((resume.educationRank || 0) / jdEducation.rank) * 100)
     : 100;
 
-  const overall = Math.round(skillScore * 0.7 + expScore * 0.2 + eduScore * 0.1);
+  // Renormalise over applicable components only: a JD with no experience or
+  // education requirement must not hand out 30 free points, and a JD with no
+  // recognised skills must not cap everyone at 30.
+  const parts = [];
+  if (requiredSkills.length) parts.push([skillScore, 0.7]);
+  if (reqExp) parts.push([expScore, 0.2]);
+  if (jdEducation.rank) parts.push([eduScore, 0.1]);
+  const overall = parts.length
+    ? Math.round(parts.reduce((s, [v, w]) => s + v * w, 0) / parts.reduce((s, [, w]) => s + w, 0))
+    : 0;
   const verdict =
     overall >= 80 ? "Strong match" :
     overall >= 60 ? "Good match" :
     overall >= 40 ? "Partial match" : "Weak match";
 
   const suggestions = [];
+  if (!requiredSkills.length)
+    suggestions.push("No recognised skills in this job description — add named skills (e.g. React, Python) for a meaningful score.");
   if (missing.length) suggestions.push(`Add or learn: ${missing.slice(0, 5).join(", ")}`);
   if (reqExp && (resume.experienceYears || 0) < reqExp)
     suggestions.push(`Role asks ${reqExp}+ years; highlight projects/internships to close the gap.`);
@@ -334,7 +378,7 @@ function resumeQuality(text = "", parsed = parseResume(text)) {
     { label: "Experience mentioned", ok: parsed.experienceYears > 0 || /experience|intern/.test(lower), weight: 10 },
     { label: "Education mentioned", ok: parsed.educationRank > 0, weight: 10 },
     { label: "Projects section", ok: /project/.test(lower), weight: 10 },
-    { label: "Quantified achievements (numbers/%)", ok: /\d+\s*%|\d+x|rs\.?\s?\d|increased|reduced/.test(lower), weight: 10 },
+    { label: "Quantified achievements (numbers/%)", ok: /\d+\s*%|\d+x|rs\.?\s?\d|\b(?:increased|reduced|improved|cut|saved)\b[^.\n]{0,30}\d/.test(lower), weight: 10 },
     { label: "Strong action verbs", ok: ACTION_VERBS.filter((v) => lower.includes(v)).length >= 3, weight: 10 },
     { label: "Good length (150-900 words)", ok: parsed.wordCount >= 150 && parsed.wordCount <= 900, weight: 10 },
   ];
@@ -364,8 +408,8 @@ Object.assign(SKILL_ALIASES, {
   Ruby: ["ruby"], "Ruby on Rails": ["ruby on rails", "rails"],
   Go: ["golang", "go language"], Rust: ["rust"], SwiftUI: ["swiftui"],
   "ASP.NET": ["asp.net"], "Spring": ["spring framework"],
-  "Express.js": ["expressjs"], NestJS: ["nestjs", "nest.js"],
-  Fastify: ["fastify"], GraphQL2: ["apollo"], Prisma: ["prisma"],
+  NestJS: ["nestjs", "nest.js"],
+  Fastify: ["fastify"], Apollo: ["apollo"], Prisma: ["prisma"],
   Sequelize: ["sequelize"], Mongoose: ["mongoose"], Supabase: ["supabase"],
   "SQL Server": ["sql server", "mssql"], Oracle: ["oracle database", "oracle sql"],
   SQLite: ["sqlite"], DynamoDB: ["dynamodb"], Elasticsearch: ["elasticsearch", "elastic search"],
@@ -401,7 +445,6 @@ Object.assign(SKILL_ALIASES, {
   "3D Modeling": ["3d modeling", "blender"], Unity: ["unity", "unity3d"],
   "Unreal Engine": ["unreal engine"], "Game Development": ["game development"],
 });
-delete SKILL_ALIASES.GraphQL2;
 Object.assign(RELATED, {
   Vue: ["React", "JavaScript"], Angular: ["TypeScript", "React"],
   NestJS: ["Node.js", "Express", "TypeScript"], Prisma: ["PostgreSQL", "Node.js"],
@@ -415,20 +458,20 @@ Object.assign(RELATED, {
  * Skill depth: how strongly a resume evidences each skill.
  * Mentions + presence in experience/projects sections => Strong/Working/Basic.
  */
-function computeSkillDepth(text = "") {
+function computeSkillDepth(text = "", skills = extractSkills(text)) {
   const lower = ` ${String(text).toLowerCase()} `;
   const sectionStart = lower.search(/\b(experience|projects|work history|employment)\b/);
   const depth = {};
-  for (const skill of extractSkills(text)) {
+  for (const skill of skills) {
     let mentions = 0;
     let inSection = false;
     for (const alias of SKILL_ALIASES[skill]) {
-      const needle = alias.toLowerCase();
-      let idx = lower.indexOf(needle);
-      while (idx !== -1) {
+      // Boundary-aware: "java" inside "javascript" / "ml" inside "html"
+      // must not inflate depth.
+      const needle = alias.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      for (const m of lower.matchAll(new RegExp(`(?<![a-z0-9])${needle}(?![a-z0-9])`, "g"))) {
         mentions += 1;
-        if (sectionStart !== -1 && idx > sectionStart) inSection = true;
-        idx = lower.indexOf(needle, idx + needle.length);
+        if (sectionStart !== -1 && m.index > sectionStart) inSection = true;
       }
     }
     const level = mentions >= 3 || (inSection && mentions >= 2) ? "Strong"
