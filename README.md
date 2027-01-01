@@ -14,23 +14,23 @@ suggestions, and candidate ranking.
 ## Screenshots
 
 ### Analyze page
-![Analyze page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23analyze&screenshot=true&meta=false&embed=screenshot.url)
+![Analyze page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D10%23analyze&screenshot=true&meta=false&embed=screenshot.url)
 
 ### Report page
-![Report page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23result&screenshot=true&meta=false&embed=screenshot.url)
+![Report page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D10%23result&screenshot=true&meta=false&embed=screenshot.url)
 
 ### Ranking page
-![Ranking page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23ranking&screenshot=true&meta=false&embed=screenshot.url)
+![Ranking page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D10%23ranking&screenshot=true&meta=false&embed=screenshot.url)
 
 ### Compare page
-![Compare page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D4%23compare&screenshot=true&meta=false&embed=screenshot.url)
+![Compare page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D10%23compare&screenshot=true&meta=false&embed=screenshot.url)
 
 ## Features
 
 - 📄 **Resume parsing** — PDF, DOCX and TXT upload (files never leave the
   browser) or paste text; extracts name, email, phone, links, skills,
   experience years and education level
-- 🧠 **Intelligent skill matching** — 170+ skills with aliases
+- 🧠 **Intelligent skill matching** — 178 skills with aliases
   (ReactJS → React, postgres → PostgreSQL) and a related-skill graph
   (Next.js requirement earns partial credit from React experience)
 - 📊 **Transparent scoring** — 70% skills + 20% experience + 10% education,
