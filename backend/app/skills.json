@@ -58,8 +58,7 @@
   ],
   ".NET": [
    ".net",
-   "dotnet",
-   "asp.net"
+   "dotnet"
   ],
   "PHP": [
    "php"
@@ -211,7 +210,6 @@
   ],
   "Testing": [
    "unit testing",
-   "jest",
    "pytest",
    "testing"
   ],
@@ -334,9 +332,6 @@
   ],
   "Spring": [
    "spring framework"
-  ],
-  "Express.js": [
-   "expressjs"
   ],
   "NestJS": [
    "nestjs",
@@ -627,6 +622,9 @@
   ],
   "Game Development": [
    "game development"
+  ],
+  "Apollo": [
+   "apollo"
   ]
  },
  "related": {
