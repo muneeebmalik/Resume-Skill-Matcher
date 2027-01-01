@@ -80,3 +80,72 @@ def test_skill_depth_and_explanation():
     explanation = data["match"]["explanation"]
     assert len(explanation) == len(data["match"]["requiredSkills"])
     assert any(e["skill"] == "Tailwind" and e["points"] == 0 for e in explanation)
+
+
+def test_security_headers_and_cors_allowlist():
+    response = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers.get("access-control-allow-origin") != "*"
+    assert response.headers.get("access-control-allow-origin") != "https://evil.example"
+    ok = client.get("/health", headers={"Origin": "https://muneeebmalik.github.io"})
+    assert ok.headers.get("access-control-allow-origin") == "https://muneeebmalik.github.io"
+
+
+def test_payload_and_shape_caps():
+    too_many = {"jobDescription": JD,
+                "candidates": [{"resumeText": RESUME}] * 51}
+    assert client.post("/api/rank", json=too_many).status_code == 422
+    assert client.post("/api/parse", json={"resumeText": RESUME, "admin": True}).status_code == 422
+    assert client.post("/api/candidates", json={"name": "x" * 121, "resumeText": RESUME}).status_code == 422
+    assert client.post("/api/match", json={
+        "resumeText": RESUME, "jobDescription": JD, "jobTitle": "bad\x01title"}).status_code == 422
+    assert client.get("/api/candidates/bad.id!").status_code == 422
+
+
+def test_api_key_required_when_configured(monkeypatch):
+    monkeypatch.setenv("SKILLMATCH_API_KEY", "test-secret-key")
+    assert client.get("/api/candidates").status_code == 401
+    assert client.get("/api/candidates", headers={"X-API-Key": "wrong"}).status_code == 401
+    assert client.get("/api/candidates", headers={"X-API-Key": "test-secret-key"}).status_code == 200
+    # Stateless endpoints stay public; health reports auth mode without leaking the key.
+    assert client.post("/api/parse", json={"resumeText": RESUME}).status_code == 200
+    assert client.get("/health").json()["auth"] == "api-key"
+
+
+def test_rank_response_strips_resume_pii():
+    ranked = client.post("/api/rank", json={
+        "jobDescription": JD,
+        "candidates": [{"name": "A", "resumeText": RESUME}],
+    }).json()
+    assert ranked and "resumeText" not in ranked[0] and "parsed" not in ranked[0]
+
+
+def test_sentence_final_skills_and_renormalised_score():
+    data = client.post("/api/analyze", json={
+        "resumeText": "John Doe\nHTML CSS",
+        "jobDescription": "We need HTML. Company founded 10 years ago.",
+    }).json()
+    assert data["match"]["requiredSkills"] == ["HTML"]
+    assert data["match"]["requiredExperienceYears"] == 0
+    assert data["match"]["overall"] == 80
+    weak = client.post("/api/analyze", json={
+        "resumeText": "John Doe\nCooking",
+        "jobDescription": "Required: React, Python.",
+    }).json()
+    assert weak["match"]["overall"] == 0  # no 30 free exp/education points
+
+
+def test_education_dates_are_not_experience_or_phone():
+    data = client.post("/api/parse", json={
+        "resumeText": "Jane Doe\nEducation\nBS Computer Science 2020 - 2024\nHTML",
+    }).json()
+    assert data["experienceYears"] == 0
+    assert data["phone"] is None
+
+
+def test_fail_closed_when_mongo_configured_without_api_key(monkeypatch):
+    from app import db as db_module
+    monkeypatch.setattr(db_module, "using_mongo", lambda: True)
+    monkeypatch.delenv("SKILLMATCH_API_KEY", raising=False)
+    assert client.get("/api/candidates").status_code == 503
