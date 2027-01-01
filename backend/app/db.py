@@ -48,7 +48,8 @@ def init_db() -> None:
 def create_candidate(name: str, resume_text: str, parsed: dict) -> dict:
     created = datetime.now(timezone.utc).isoformat()
     if using_mongo():
-        doc = {"name": name, "resumeText": resume_text, "parsed": parsed, "createdAt": created}
+        doc = {"schemaVersion": 2, "name": name, "resumeText": resume_text,
+               "parsed": parsed, "createdAt": created}
         result = _mongo().insert_one(doc)
         return {"id": str(result.inserted_id), **doc}
     with _connect() as conn:
@@ -67,8 +68,9 @@ def _row(row) -> dict:
             parsed = {}
     except (ValueError, TypeError):
         parsed = {}
-    return {"id": row["id"], "name": row["name"], "resumeText": row["resume_text"],
-            "parsed": parsed, "createdAt": row["created_at"]}
+    return {"id": str(row["id"]), "schemaVersion": 2, "name": row["name"],
+            "resumeText": row["resume_text"], "parsed": parsed,
+            "createdAt": row["created_at"]}
 
 
 def list_candidates(limit: int = 200) -> list[dict]:
