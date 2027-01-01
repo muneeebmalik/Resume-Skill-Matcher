@@ -12,3 +12,7 @@ services:
         value: 3.12.7
       - key: MONGODB_URI
         sync: false
+      - key: SKILLMATCH_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
