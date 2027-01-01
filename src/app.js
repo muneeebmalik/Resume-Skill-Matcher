@@ -449,7 +449,8 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
   const themeBtn = $("themeBtn");
   const applyTheme = (theme) => {
     document.documentElement.dataset.theme = theme;
-    themeBtn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    themeBtn.querySelector(".theme-knob").textContent = theme === "dark" ? "🌙" : "☀️";
+    themeBtn.classList.toggle("dark", theme === "dark");
     localStorage.setItem("skillmatch-theme", theme);
   };
   applyTheme(localStorage.getItem("skillmatch-theme") || "light");

@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#1e3a5f" />
   </head>
@@ -17,11 +17,18 @@
       <div class="hero-glow" aria-hidden="true"></div>
       <div class="wrap">
         <div class="hero-top">
-          <p class="eyebrow">🎯 SkillMatch AI</p>
-          <button id="themeBtn" type="button" class="theme-btn">🌙 Dark</button>
+          <p class="eyebrow"><span class="logo-mark">🎯</span> SkillMatch AI</p>
+          <button id="themeBtn" type="button" class="theme-toggle" aria-label="Toggle dark mode"><span class="theme-knob">☀️</span></button>
         </div>
         <h1>Right candidate. <span>Right job.</span> In seconds.</h1>
         <p class="lede">Upload a resume, paste a job description — SkillMatch parses the resume, compares skills intelligently (related skills earn partial credit), and scores the match with clear reasons.</p>
+        <nav class="side-nav" aria-label="Pages">
+          <a href="#analyze" data-nav="analyze">📄 Analyze</a>
+          <a href="#result" data-nav="result">📊 Report</a>
+          <a href="#ranking" data-nav="ranking">🏆 Ranking</a>
+          <a href="#compare" data-nav="compare">⚖️ Compare</a>
+        </nav>
+        <div class="side-user"><span class="avatar">MA</span><span><strong>Muneeb Asif</strong><small>Recruiter</small></span></div>
         <div class="hero-pills" aria-hidden="true">
           <span>📄 Resume parsing</span><span>🧠 Skill matching</span><span>📊 Match score</span><span>🏆 Candidate ranking</span><span>🧬 TF-IDF similarity</span><span>⭐ Resume quality</span><span>🔍 Score explanation</span><span>⚖️ Compare candidates</span>
         </div>
@@ -182,6 +189,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <script src="src/matcher.js?v=5"></script>
-    <script src="src/app.js?v=5"></script>
+    <script src="src/app.js?v=6"></script>
   </body>
 </html>
