@@ -25,15 +25,34 @@ def _normalise(text: str = "") -> str:
 
 def extract_skills(text: str = "") -> list[str]:
     haystack = _normalise(text)
-    found = []
+    matched: dict[str, str] = {}
     for skill, aliases in SKILL_ALIASES.items():
         for alias in aliases:
             needle = alias.lower()
-            hit = f" {needle} " in haystack if re.fullmatch(r"[a-z0-9 ]+", needle) else needle in haystack
+            hit = (re.search(rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])", haystack)
+                   if re.fullmatch(r"[a-z0-9 ]+", needle) else needle in haystack)
             if hit:
-                found.append(skill)
+                matched[skill] = needle
                 break
-    return found
+
+    # Specific beats generic (React Native != React + React Native, ASP.NET
+    # != .NET + ASP.NET); a generic skill survives if it also occurs outside
+    # the specific mention (standalone SQL next to MySQL still counts).
+    def spans(alias: str) -> list[tuple[int, int]]:
+        out, i = [], haystack.find(alias)
+        while i != -1:
+            out.append((i, i + len(alias)))
+            i = haystack.find(alias, i + 1)
+        return out
+
+    cache = {a: spans(a) for a in matched.values()}
+    kept = []
+    for skill, alias in matched.items():
+        specific = [sp for other, a in matched.items()
+                    if other != skill and len(a) > len(alias) for sp in cache[a]]
+        if not all(any(os_ <= s and e <= oe for os_, oe in specific) for s, e in cache[alias]):
+            kept.append(skill)
+    return kept
 
 
 def extract_education(text: str = "") -> tuple[str, int]:
@@ -54,15 +73,20 @@ def extract_experience_years(text: str = "") -> float:
         for match in re.finditer(pattern, lower):
             best = max(best, float(match.group(1)))
     if not best:
-        for start, end in re.findall(r"\b(20\d{2})\s*[-–—]\s*(20\d{2}|present|current|now)\b", lower):
-            end_year = date.today().year if end in ("present", "current", "now") else int(end)
-            best = max(best, end_year - int(start))
-    return best
+        work = "\n".join(
+            ln for ln in lower.splitlines()
+            if not re.search(r"education|university|college|bachelor|master|degree|\bbs\b|\bms\b|diploma", ln))
+        now = date.today().year
+        for start, end in re.findall(r"\b(19\d{2}|20\d{2})\s*[-–—]\s*(20\d{2}|present|current|now)\b", work):
+            end_year = now if end in ("present", "current", "now") else int(end)
+            if int(start) <= end_year <= now + 1:
+                best = max(best, end_year - int(start))
+    return min(50.0, best)
 
 
 def parse_resume(text: str = "") -> dict:
     email = re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", text)
-    phone = re.search(r"(\+?\d[\d\s-]{8,}\d)", text)
+    phone = re.search(r"(\+\d{1,3}[\s-]?\d{3,4}[\s-]\d{6,7}|\(?\d{3,4}\)?[\s-]\d{3,4}[\s-]\d{4})", text)
     links = sorted(set(re.findall(r"(https?://[^\s]+|(?:github|linkedin)\.com/[^\s]+)", text, re.I)))
     name = None
     for line in [ln.strip() for ln in text.splitlines() if ln.strip()][:5]:
@@ -71,13 +95,14 @@ def parse_resume(text: str = "") -> dict:
             name = line
             break
     education, rank = extract_education(text)
+    skills = extract_skills(text)
     return {
         "name": name,
         "email": email.group(0) if email else None,
         "phone": phone.group(1).strip() if phone else None,
         "links": links,
-        "skills": extract_skills(text),
-        "skillDepth": compute_skill_depth(text),
+        "skills": skills,
+        "skillDepth": compute_skill_depth(text, skills),
         "experienceYears": extract_experience_years(text),
         "education": education,
         "educationRank": rank,
@@ -111,15 +136,23 @@ def match_resume(resume: dict, jd_text: str = "") -> dict:
                 explanation.append({"skill": skill, "status": "missing", "points": 0,
                                     "reason": "Not found in resume"})
     skill_score = points / len(required) * 100 if required else 0
-    req_match = re.search(r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)", jd_text.lower())
-    req_exp = float(req_match.group(1)) if req_match else 0
+    jd_lower = jd_text.lower()
+    req_match = (re.search(r"(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?(?:experience|exp)", jd_lower)
+                 or re.search(r"experience\s*(?:of|:)?\s*(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)", jd_lower)
+                 or re.search(r"(\d+(?:\.\d+)?)\+\s*(?:years?|yrs?)\b", jd_lower))
+    req_exp = min(50.0, float(req_match.group(1))) if req_match else 0
     exp_score = min(100, (resume.get("experienceYears", 0) / req_exp) * 100) if req_exp else 100
     _, jd_rank = extract_education(jd_text)
     edu_score = min(100, (resume.get("educationRank", 0) / jd_rank) * 100) if jd_rank else 100
-    overall = round(skill_score * 0.7 + exp_score * 0.2 + edu_score * 0.1)
+    parts = ([(skill_score, 0.7)] if required else []) + \
+        ([(exp_score, 0.2)] if req_exp else []) + \
+        ([(edu_score, 0.1)] if jd_rank else [])
+    overall = round(sum(v * w for v, w in parts) / sum(w for _, w in parts)) if parts else 0
     verdict = ("Strong match" if overall >= 80 else "Good match" if overall >= 60
                else "Partial match" if overall >= 40 else "Weak match")
     suggestions = []
+    if not required:
+        suggestions.append("No recognised skills in this job description — add named skills (e.g. React, Python) for a meaningful score.")
     if missing:
         suggestions.append(f"Add or learn: {', '.join(missing[:5])}")
     if req_exp and resume.get("experienceYears", 0) < req_exp:
@@ -197,7 +230,7 @@ def resume_quality(text: str = "", parsed: dict | None = None) -> dict:
         ("Education mentioned", parsed["educationRank"] > 0, 10),
         ("Projects section", "project" in lower, 10),
         ("Quantified achievements (numbers/%)",
-         bool(re.search(r"\d+\s*%|\d+x|increased|reduced", lower)), 10),
+         bool(re.search(r"\d+\s*%|\d+x|\b(?:increased|reduced|improved|cut|saved)\b[^.\n]{0,30}\d", lower)), 10),
         ("Strong action verbs", sum(v in lower for v in ACTION_VERBS) >= 3, 10),
         ("Good length (150-900 words)", 150 <= parsed["wordCount"] <= 900, 10),
     ]
@@ -217,22 +250,20 @@ def analyze_full(resume_text: str = "", jd_text: str = "") -> dict:
             "combined": round(match["overall"] * 0.8 + similarity * 0.2)}
 
 
-def compute_skill_depth(text: str = "") -> dict:
+def compute_skill_depth(text: str = "", skills: list[str] | None = None) -> dict:
     """Mentions + experience/projects presence => Strong/Working/Basic per skill."""
     lower = f" {str(text).lower()} "
     section = re.search(r"\b(experience|projects|work history|employment)\b", lower)
     section_start = section.start() if section else -1
     depth = {}
-    for skill in extract_skills(text):
+    for skill in (skills if skills is not None else extract_skills(text)):
         mentions, in_section = 0, False
         for alias in SKILL_ALIASES[skill]:
-            needle = alias.lower()
-            idx = lower.find(needle)
-            while idx != -1:
+            pattern = r"(?<![a-z0-9])" + re.escape(alias.lower()) + r"(?![a-z0-9])"
+            for m in re.finditer(pattern, lower):
                 mentions += 1
-                if section_start != -1 and idx > section_start:
+                if section_start != -1 and m.start() > section_start:
                     in_section = True
-                idx = lower.find(needle, idx + len(needle))
         level = ("Strong" if mentions >= 3 or (in_section and mentions >= 2)
                  else "Working" if mentions >= 2 or in_section else "Basic")
         depth[skill] = {"mentions": mentions, "inExperience": in_section, "level": level,
