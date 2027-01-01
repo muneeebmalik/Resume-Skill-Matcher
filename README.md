@@ -109,7 +109,9 @@ uvicorn app.main:app --reload --port 8000   # API docs at /docs
 ```
 index.html / styles.css     Glass UI
 src/matcher.js              Parsing + matching engine (browser + Node)
-src/app.js                  UI logic, PDF/DOCX reading, ranking
+src/modules/                UI source modules (core, jobs/ranking, files/events, routing/search)
+src/app.js                  generated bundle (npm run build) — edit modules, not this file
+scripts/build.js            concatenates src/modules into src/app.js
 tests/                      Engine unit tests
 backend/app/engine.py       Python port of the engine
 backend/app/main.py         FastAPI endpoints
