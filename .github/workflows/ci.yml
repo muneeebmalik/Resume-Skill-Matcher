@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Lint frontend
+        run: npx -y eslint@10.17.0 src tests
       - name: Run matching engine tests
         run: npm test
 
@@ -25,5 +27,7 @@ jobs:
           python-version: "3.12"
       - name: Install backend dependencies
         run: pip install -r backend/requirements-dev.txt
+      - name: Lint backend
+        run: ruff check backend
       - name: Run API tests
         run: cd backend && pytest -q
