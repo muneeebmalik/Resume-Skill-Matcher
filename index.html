@@ -8,9 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="theme-color" content="#1f4d3a" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; worker-src blob: https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   </head>
   <body>
     <header class="hero">
@@ -18,7 +19,7 @@
       <div class="wrap">
         <div class="hero-top">
           <p class="eyebrow"><span class="logo-mark">🎯</span> SkillMatch AI</p>
-          <button id="themeBtn" type="button" class="theme-toggle" aria-label="Toggle dark mode"><span class="theme-knob">☀️</span></button>
+          <button id="themeBtn" type="button" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false"><span class="theme-knob">☀️</span></button>
         </div>
         <h1>Right candidate. <span>Right job.</span> In seconds.</h1>
         <p class="lede">Upload a resume, paste a job description — SkillMatch parses the resume, compares skills intelligently (related skills earn partial credit), and scores the match with clear reasons.</p>
@@ -28,6 +29,7 @@
           <a href="#ranking" data-nav="ranking">🏆 Ranking</a>
           <a href="#compare" data-nav="compare">⚖️ Compare</a>
         </nav>
+        <button id="searchBtn" type="button" class="search-btn">Search <kbd>Ctrl K</kbd></button>
         <div class="side-user"><span class="avatar">MA</span><span><strong>Muneeb Asif</strong><small>Recruiter</small></span></div>
         <div class="hero-pills" aria-hidden="true">
           <span>📄 Resume parsing</span><span>🧠 Skill matching</span><span>📊 Match score</span><span>🏆 Candidate ranking</span><span>🧬 TF-IDF similarity</span><span>⭐ Resume quality</span><span>🔍 Score explanation</span><span>⚖️ Compare candidates</span>
@@ -37,13 +39,13 @@
 
     <main class="wrap layout">
       <section class="card reveal page" id="analyze" data-page="analyze">
-        <h2 class="greeting">Good morning, Muneeb</h2>
+        <h2 class="greeting" id="greeting">Welcome, Muneeb</h2>
         <p class="note page-sub">Upload a resume and paste a job description to get a full match report.</p>
         <div class="stats-row">
           <div class="stat"><b id="homeCandidates">—</b><span>Candidates ranked</span></div>
           <div class="stat"><b id="homeAvg">—</b><span>Average match</span></div>
           <div class="stat"><b id="homeStrong">—</b><span>Strong fits</span></div>
-          <div class="stat"><b>170+</b><span>Skills recognized</span></div>
+          <div class="stat"><b id="skillCount">—</b><span>Skills recognized</span></div>
         </div>
         <div class="analyze-grid">
         <div class="panel">
@@ -52,7 +54,7 @@
           <input id="resumeFile" type="file" accept=".txt,.pdf,.docx,.md" hidden />
           <span class="upload-icon">📄</span>
           <strong>Upload resume</strong>
-          <small>PDF, DOCX or TXT — or paste text below. Files never leave your browser.</small>
+          <small>PDF, DOCX or TXT (max 8 MB) — or paste text below. Files never leave your browser.</small>
         </label>
         <div class="candidate-chip" id="candidateChip" hidden>
           <span class="avatar" id="chipAvatar">MA</span>
@@ -105,11 +107,12 @@
           <button id="sampleBtn" type="button" class="ghost">Load sample</button>
           <button id="addCandidateBtn" type="button" class="ghost">➕ Add to ranking</button>
           <button id="saveJobBtn" type="button" class="ghost">💾 Save job</button>
+          <button id="deleteJobBtn" type="button" class="ghost danger" disabled>Delete saved job</button>
         </div>
         <div class="result-strip" id="resultStrip" hidden>
           <div class="donut small" id="stripDonut"><span id="stripScore">—</span><small>MATCH</small></div>
           <div class="strip-main">
-            <strong id="stripVerdict">—</strong>
+            <strong id="stripVerdict">—</strong> <button id="viewReportBtn" type="button" class="ghost small-btn">View full report</button>
             <div class="chips" id="stripMatched"></div>
             <div class="chips" id="stripMissing"></div>
           </div>
@@ -230,15 +233,15 @@
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="src/matcher.js?v=5"></script>
-    <script src="src/app.js?v=9"></script>
       <div class="search-overlay" id="searchOverlay" hidden>
-      <div class="search-box">
-        <input id="globalSearch" type="search" placeholder="Search candidates, pages... (Esc to close)" />
+      <div class="search-box" role="dialog" aria-modal="true" aria-label="Search">
+        <input id="globalSearch" type="search" placeholder="Search candidates, saved jobs, pages… (Esc to close)" aria-label="Search candidates, saved jobs and pages" />
         <div id="searchResults"></div>
       </div>
     </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" integrity="sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="src/matcher.js?v=6"></script>
+    <script src="src/app.js?v=10"></script>
   </body>
 </html>
