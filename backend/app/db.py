@@ -61,11 +61,18 @@ def create_candidate(name: str, resume_text: str, parsed: dict) -> dict:
 
 
 def _row(row) -> dict:
+    try:
+        parsed = json.loads(row["parsed"])
+        if not isinstance(parsed, dict):
+            parsed = {}
+    except (ValueError, TypeError):
+        parsed = {}
     return {"id": row["id"], "name": row["name"], "resumeText": row["resume_text"],
-            "parsed": json.loads(row["parsed"]), "createdAt": row["created_at"]}
+            "parsed": parsed, "createdAt": row["created_at"]}
 
 
 def list_candidates(limit: int = 200) -> list[dict]:
+    limit = max(1, min(int(limit), 200))
     if using_mongo():
         return [{"id": str(d.pop("_id")), **d} for d in _mongo().find().sort("_id", -1).limit(limit)]
     with _connect() as conn:
