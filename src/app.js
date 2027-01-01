@@ -95,6 +95,25 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
     $("statusLine").textContent =
       `Parsed ${parsed.wordCount} words · ${parsed.skills.length} skills · required ${match.requiredSkills.length} skills · TF-IDF similarity ${full.similarity}% · combined score ${full.combined}%.`;
     drawSkillChart(match);
+    // Mockup-style candidate chip + result strip on Analyze page
+    const initials = (parsed.name || "C").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+    $("candidateChip").hidden = false;
+    $("chipAvatar").textContent = initials;
+    $("chipName").textContent = parsed.name || "Unnamed candidate";
+    $("chipMeta").textContent = `${parsed.experienceYears} yrs exp · ${parsed.education || "Education n/a"} · ${parsed.skills.length} skills`;
+    $("resultStrip").hidden = false;
+    $("stripScore").textContent = `${match.overall}%`;
+    $("stripDonut").style.background =
+      `conic-gradient(${match.overall < 40 ? "#b3261e" : "#1f4d3a"} ${match.overall * 3.6}deg, rgba(198,90,46,.18) 0deg)`;
+    $("stripVerdict").textContent = `${match.verdict} — ${$("jobTitle").value || "this role"}`;
+    chips($("stripMatched"), match.matchedSkills.map((x) => `✓ ${x}`), "ok", "No matched skills");
+    chips($("stripMissing"), match.missingSkills.map((x) => `✕ ${x}`), "miss", "Nothing missing");
+    const covered = match.matchedSkills.length + match.relatedSkills.length;
+    const totalReq = Math.max(1, match.requiredSkills.length);
+    $("coverageText").textContent = `${covered}/${totalReq}`;
+    $("coverageDonut").style.background =
+      `conic-gradient(#c65a2e ${covered / totalReq * 360}deg, rgba(31,77,58,.15) 0deg)`;
+    renderTopCandidates();
     if (record) saveHistory(parsed, match);
     return latest;
   }
@@ -142,6 +161,21 @@ Bachelor's degree in Computer Science preferred. Experience with CI/CD and Docke
       label: e.skill, value: e.points, max: 1, text: `+${e.points}`,
       color: e.status === "missing" ? "#b3261e" : e.status === "related" ? "#e0a83c" : null,
     })));
+  }
+
+  function avatarFor(name) {
+    const colors = ["#c65a2e", "#1f4d3a", "#2563eb", "#db2777", "#92600a", "#0e7490"];
+    let hash = 0;
+    for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % colors.length;
+    const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+    return `<span class="avatar mini" style="background:${colors[hash]}">${initials}</span>`;
+  }
+  function renderTopCandidates() {
+    const jdText = $("jdText").value.trim() || SAMPLE_JD;
+    const ranked = rankCandidates(candidates, jdText).slice(0, 4);
+    $("topCandidates").innerHTML = ranked.map((c) => `
+      <div class="top-row">${avatarFor(c.name)}<span>${c.name}</span><b>${c.match.overall}%</b></div>`).join("")
+      || '<p class="empty">No candidates yet</p>';
   }
 
   /* ---- Saved jobs + history ---- */
