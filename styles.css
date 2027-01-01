@@ -335,3 +335,8 @@ textarea:focus-visible,.upload:focus-within{outline:2px solid #c65a2e;outline-of
 @media(max-width:900px){main.layout{padding:18px 14px}.search-btn{margin-top:14px}}
 @media print{.search-overlay,.search-btn{display:none!important}
   .card{border-radius:0}}
+
+/* ── Audit pass (FLAWS.md): equal square stat boxes, keyboard focus ── */
+.stat{min-height:92px;display:grid;align-content:center}
+.upload:focus-visible,.bulk-btn:focus-visible{outline:2px solid #c65a2e;outline-offset:2px}
+@media(max-width:900px){.stat{min-height:80px}}
