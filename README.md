@@ -17,7 +17,7 @@ Click any screenshot to open the live project.
 
 ### Analyze page
 
-[![SkillMatch Analyze page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D11%23analyze&screenshot=true&meta=false&embed=screenshot.url)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#analyze)
+[![SkillMatch Analyze page](docs/screenshots/analyze.jpg)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#analyze)
 
 *Upload a resume (PDF/DOCX/TXT, parsed in the browser) or paste its text,
 pick a job template or paste a job description, and run the match.
@@ -25,7 +25,7 @@ pick a job template or paste a job description, and run the match.
 
 ### Report page
 
-[![SkillMatch Report page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D11%23result&screenshot=true&meta=false&embed=screenshot.url)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#result)
+[![SkillMatch Report page](docs/screenshots/result.jpg)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#result)
 
 *Transparent score breakdown (70% skills, 20% experience, 10% education),
 matched and missing skills with depth levels, TF-IDF similarity, a
@@ -33,14 +33,14 @@ matched and missing skills with depth levels, TF-IDF similarity, a
 
 ### Ranking page
 
-[![SkillMatch Ranking page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D11%23ranking&screenshot=true&meta=false&embed=screenshot.url)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#ranking)
+[![SkillMatch Ranking page](docs/screenshots/ranking.jpg)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#ranking)
 
 *Bulk-upload many resumes and rank every candidate against the job, with
 search, score-band filters, sorting, charts and CSV export.*
 
 ### Compare page
 
-[![SkillMatch Compare page](https://api.microlink.io?url=https%3A%2F%2Fmuneeebmalik.github.io%2FResume-Skill-Matcher%2F%3Fv%3D11%23compare&screenshot=true&meta=false&embed=screenshot.url)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#compare)
+[![SkillMatch Compare page](docs/screenshots/compare.jpg)](https://muneeebmalik.github.io/Resume-Skill-Matcher/?v=11#compare)
 
 *Side-by-side comparison of any two candidates: skill coverage table,
 scores and strengths, so the shortlist decision is easy to explain.*
