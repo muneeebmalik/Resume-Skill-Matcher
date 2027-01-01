@@ -269,3 +269,69 @@ main.layout{margin-left:264px;width:calc(100vw - 264px);max-width:none;padding:3
 [data-theme="dark"] .search-box{background:#221c16}
 @media(max-width:1100px){.result-strip{grid-template-columns:auto 1fr}.top-candidates{grid-column:1/-1}}
 @media(max-width:900px){main.layout,.footer{margin-left:0;width:auto;padding:22px 16px}}
+
+/* ── Senior audit pass: square boxes, compact, complete dark mode ──
+   Theme unchanged: warm editorial cream / terracotta / forest green. */
+.card,.panel,.stat,.result-strip,.candidate-chip,.headline,.upload,
+input,select,textarea,.chart,.search-box,.history-list li,.table-wrap{
+  border-radius:8px}
+button,.bulk-btn,.chip,.pill,.score-pill,.parsed-badge,.template-pills button,
+.side-nav a,.dock a,.toast{border-radius:6px}
+.logo-mark{border-radius:6px}
+main.layout{padding:24px 32px}
+.card{padding:22px}
+.card h3{margin:16px 0 8px}
+label{margin-top:10px}
+textarea,input[type="text"],select{padding:10px 12px}
+button{padding:10px 18px}
+.analyze-actions #analyzeBtn{padding:13px}
+.stat{padding:13px}
+.panel{padding:16px}
+.upload{padding:18px}
+.result-strip{padding:16px;gap:18px}
+.greeting{font-size:1.75rem}
+.search-btn{width:100%;margin-top:22px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.28);color:#fdf6e9;display:flex;
+  align-items:center;justify-content:space-between;font-weight:600}
+.search-btn:hover{background:rgba(255,255,255,.2)}
+.search-btn kbd{font:inherit;font-size:.78rem;background:rgba(0,0,0,.25);
+  border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:2px 7px}
+.small-btn{padding:6px 12px;font-size:.85rem;margin-inline-start:10px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,.upload:focus-within{outline:2px solid #c65a2e;outline-offset:2px}
+.history-list li{padding:0;cursor:default}
+.history-list li:hover{transform:none}
+.history-item{width:100%;display:flex;gap:10px;align-items:center;text-align:left;
+  background:transparent;color:inherit;border:0;box-shadow:none;padding:11px 14px;font-weight:400}
+.history-item:hover{background:rgba(198,90,46,.08);transform:none}
+.history-item .score-pill{margin-inline-start:auto}
+#searchResults button{padding:11px 14px;box-shadow:none}
+#searchResults button:hover{background:#f6ecdd;transform:none}
+.track,.fill{border-radius:3px}
+[data-theme="dark"] body{background:#171310}
+[data-theme="dark"] .stat,[data-theme="dark"] .panel,
+[data-theme="dark"] .result-strip,[data-theme="dark"] .candidate-chip,
+[data-theme="dark"] .headline,[data-theme="dark"] .chart,
+[data-theme="dark"] .history-list li{background:#221c16;border-color:rgba(255,255,255,.1)}
+[data-theme="dark"] button.ghost,[data-theme="dark"] .template-pills button{
+  background:#2a2118;color:#f0a868;border-color:rgba(240,168,104,.35)}
+[data-theme="dark"] .chip{background:#2a2118;border-color:rgba(255,255,255,.14)}
+[data-theme="dark"] .chip.ok{color:#7fd6a8;border-color:#2f7d5c}
+[data-theme="dark"] .chip.rel{color:#ffd678;border-color:#8a6a1f}
+[data-theme="dark"] .chip.miss{color:#ff9d94;border-color:#8a3530}
+[data-theme="dark"] .track{background:rgba(255,255,255,.12)}
+[data-theme="dark"] .fill{background:linear-gradient(90deg,#2f7d5c,#c65a2e,#e0a83c)}
+[data-theme="dark"] tbody tr:hover{background:rgba(255,255,255,.05)}
+[data-theme="dark"] td button{background:#2a2118}
+[data-theme="dark"] .toast{background:#f6ecdd;color:#2b2118}
+[data-theme="dark"] .donut::before{background:#221c16}
+[data-theme="dark"] .donut span{color:#f3e9da}
+[data-theme="dark"] .headline strong{color:#f0a868}
+[data-theme="dark"] #searchResults button{background:#2a2118;color:#f3e9da;border-color:rgba(255,255,255,.12)}
+[data-theme="dark"] #searchResults button:hover{background:#33291d}
+[data-theme="dark"] .history-item:hover{background:rgba(255,255,255,.05)}
+[data-theme="dark"] .parsed-badge{background:#1d3a2a;color:#7fd6a8}
+@media(max-width:900px){main.layout{padding:18px 14px}.search-btn{margin-top:14px}}
+@media print{.search-overlay,.search-btn{display:none!important}
+  .card{border-radius:0}}
