@@ -3,11 +3,17 @@
 Run: uvicorn app.main:app --reload --port 8000   Docs: /docs
 """
 
+import os
+import secrets
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import db
 from .engine import analyze_full, match_resume, parse_resume, rank_candidates
@@ -22,38 +28,108 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="SkillMatch AI API",
     description="AI-powered resume parser and intelligent skill matching.",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
 )
+
+# CORS: explicit allowlist only (never "*"). Override with a comma-separated
+# CORS_ORIGINS env var, e.g. CORS_ORIGINS=https://example.com,http://localhost:8000
+_DEFAULT_ORIGINS = [
+    "http://localhost:8000", "http://127.0.0.1:8000",
+    "https://muneeebmalik.github.io",
+]
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()] \
+    or _DEFAULT_ORIGINS
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-API-Key"],
+    max_age=600,
 )
 
+MAX_BODY_BYTES = 6_000_000          # hard payload cap (rank: 50 x ~100k resumes)
+RATE_LIMIT = 300                    # requests per IP per minute
+_hits: dict[str, deque] = defaultdict(deque)
 
-class ParseRequest(BaseModel):
+
+class GuardMiddleware(BaseHTTPMiddleware):
+    """Security headers + payload cap + simple per-IP rate limit."""
+
+    async def dispatch(self, request: Request, call_next):
+        now = time.monotonic()
+        bucket = _hits[request.client.host if request.client else "unknown"]
+        while bucket and bucket[0] < now - 60:
+            bucket.popleft()
+        if len(bucket) >= RATE_LIMIT:
+            return JSONResponse({"detail": "Too many requests"}, status_code=429)
+        bucket.append(now)
+        if len(_hits) > 10_000:     # bound memory from spoofed/churning IPs
+            _hits.clear()
+        body = await request.body()
+        if len(body) > MAX_BODY_BYTES:
+            return JSONResponse({"detail": "Payload too large"}, status_code=413)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+
+app.add_middleware(GuardMiddleware)
+
+
+def require_api_key(x_api_key: str = Header(default="")) -> None:
+    """Candidate records hold resume PII. When SKILLMATCH_API_KEY is set,
+    candidate CRUD + ranking require it (constant-time compare). Set it in
+    every deployed environment; unset = local-development mode only."""
+    expected = os.environ.get("SKILLMATCH_API_KEY", "").strip()
+    if expected and not secrets.compare_digest(x_api_key, expected):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+def _clean_label(value: str) -> str:
+    value = value.strip()
+    if any(ord(ch) < 32 for ch in value):
+        raise ValueError("control characters are not allowed")
+    return value
+
+
+class ParseRequest(StrictModel):
     resumeText: str = Field(min_length=1, max_length=100_000)
 
 
-class MatchRequest(BaseModel):
+class MatchRequest(StrictModel):
     resumeText: str = Field(min_length=1, max_length=100_000)
     jobDescription: str = Field(min_length=1, max_length=50_000)
-    jobTitle: str = ""
+    jobTitle: str = Field(default="", max_length=120)
+
+    _title = field_validator("jobTitle")(_clean_label)
 
 
-class CandidateIn(BaseModel):
-    name: str = ""
+class CandidateIn(StrictModel):
+    name: str = Field(default="", max_length=120)
     resumeText: str = Field(min_length=1, max_length=100_000)
 
+    _name = field_validator("name")(_clean_label)
 
-class RankRequest(BaseModel):
+
+class RankRequest(StrictModel):
     jobDescription: str = Field(min_length=1, max_length=50_000)
-    candidates: list[CandidateIn] = []
+    candidates: list[CandidateIn] = Field(default=[], max_length=50)
 
 
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "service": "skillmatch-ai-api", "version": app.version,
-            "database": "mongodb" if db.using_mongo() else "sqlite"}
+            "database": "mongodb" if db.using_mongo() else "sqlite",
+            "auth": "api-key" if os.environ.get("SKILLMATCH_API_KEY", "").strip() else "open (local dev)"}
 
 
 @app.post("/api/parse")
@@ -67,33 +143,33 @@ def match(request: MatchRequest) -> dict:
     return {"candidate": parsed, "match": match_resume(parsed, request.jobDescription)}
 
 
-@app.post("/api/candidates", status_code=201)
+@app.post("/api/candidates", status_code=201, dependencies=[Depends(require_api_key)])
 def create_candidate(candidate: CandidateIn) -> dict:
     parsed = parse_resume(candidate.resumeText)
     name = candidate.name or parsed.get("name") or "Unnamed candidate"
     return db.create_candidate(name, candidate.resumeText, parsed)
 
 
-@app.get("/api/candidates")
+@app.get("/api/candidates", dependencies=[Depends(require_api_key)])
 def list_candidates() -> list[dict]:
     return db.list_candidates()
 
 
-@app.get("/api/candidates/{candidate_id}")
-def get_candidate(candidate_id: str) -> dict:
+@app.get("/api/candidates/{candidate_id}", dependencies=[Depends(require_api_key)])
+def get_candidate(candidate_id: str = Path(pattern=r"^[A-Za-z0-9-]{1,64}$")) -> dict:
     candidate = db.get_candidate(candidate_id)
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")
     return candidate
 
 
-@app.delete("/api/candidates/{candidate_id}", status_code=204)
-def delete_candidate(candidate_id: str) -> None:
+@app.delete("/api/candidates/{candidate_id}", status_code=204, dependencies=[Depends(require_api_key)])
+def delete_candidate(candidate_id: str = Path(pattern=r"^[A-Za-z0-9-]{1,64}$")) -> None:
     if not db.delete_candidate(candidate_id):
         raise HTTPException(status_code=404, detail="Candidate not found")
 
 
-@app.post("/api/rank")
+@app.post("/api/rank", dependencies=[Depends(require_api_key)])
 def rank(request: RankRequest) -> list[dict]:
     candidates = [c.model_dump() for c in request.candidates] or db.list_candidates()
     normalised = [
