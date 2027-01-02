@@ -330,7 +330,7 @@ const api = {
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.SkillMatcher = api;
 
-/* ---- Advanced: TF-IDF semantic similarity + resume quality ---- */
+/* ---- Advanced: TF-IDF text similarity + resume quality ---- */
 const STOPWORDS = new Set(("the a an and or of to in for with on at by is are was were be been " +
   "i we you he she they it this that as from will would can could should have has had do does " +
   "our your their my me us them who what when where which while into over under per etc").split(" "));
@@ -341,18 +341,21 @@ function tokenize(text = "") {
 }
 
 /** Cosine similarity over TF-IDF vectors of resume vs job description (0-100). */
-function semanticSimilarity(resumeText = "", jdText = "") {
+function textSimilarity(resumeText = "", jdText = "") {
   const docs = [tokenize(resumeText), tokenize(jdText)];
   if (!docs[0].length || !docs[1].length) return 0;
   const vocab = new Map();
   docs.forEach((doc) => new Set(doc).forEach((w) => vocab.set(w, (vocab.get(w) || 0) + 1)));
+  // Two documents only, so a word's document frequency is 1 or 2 and its
+  // idf is one of two constants; no per-word log needed.
+  const idfOnce = Math.log(3 / 2) + 1;
+  const idfBoth = 1;
   const vector = (doc) => {
     const tf = new Map();
     doc.forEach((w) => tf.set(w, (tf.get(w) || 0) + 1));
     const vec = new Map();
     tf.forEach((count, w) => {
-      const idf = Math.log((1 + docs.length) / (1 + vocab.get(w))) + 1;
-      vec.set(w, (count / doc.length) * idf);
+      vec.set(w, (count / doc.length) * (vocab.get(w) === 2 ? idfBoth : idfOnce));
     });
     return vec;
   };
@@ -391,13 +394,13 @@ function resumeQuality(text = "", parsed = parseResume(text)) {
 function analyzeFull(resumeText = "", jdText = "") {
   const parsed = parseResume(resumeText);
   const match = matchResume(parsed, jdText);
-  const similarity = semanticSimilarity(resumeText, jdText);
+  const similarity = textSimilarity(resumeText, jdText);
   const quality = resumeQuality(resumeText, parsed);
   const combined = Math.round(match.overall * 0.8 + similarity * 0.2);
   return { parsed, match, similarity, quality, combined };
 }
 
-Object.assign(api, { semanticSimilarity, resumeQuality, analyzeFull, tokenize });
+Object.assign(api, { textSimilarity, resumeQuality, analyzeFull, tokenize });
 
 /* ---- v0.3: expanded dictionary, skill depth, score explanation ---- */
 Object.assign(SKILL_ALIASES, {

@@ -70,7 +70,7 @@ test("suggestions mention missing skills", () => {
   assert.ok(match.suggestions.some((s) => s.includes("Tailwind")));
 });
 
-const { semanticSimilarity, resumeQuality, analyzeFull } = require("../src/matcher.js");
+const { textSimilarity, resumeQuality, analyzeFull } = require("../src/matcher.js");
 
 test("javascript does not falsely count as java", () => {
   const skills = extractSkills("JavaScript and React");
@@ -78,10 +78,10 @@ test("javascript does not falsely count as java", () => {
   assert.ok(!skills.includes("Java"));
 });
 
-test("semantic similarity higher for related texts", () => {
+test("TF-IDF text similarity higher for related texts", () => {
   const jd = "Frontend developer React JavaScript dashboards REST API";
-  const related = semanticSimilarity("React JavaScript developer built dashboards with REST API", jd);
-  const unrelated = semanticSimilarity("Chef cooking baking restaurant kitchen food", jd);
+  const related = textSimilarity("React JavaScript developer built dashboards with REST API", jd);
+  const unrelated = textSimilarity("Chef cooking baking restaurant kitchen food", jd);
   assert.ok(related > unrelated);
 });
 
