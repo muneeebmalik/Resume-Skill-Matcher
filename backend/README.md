@@ -30,10 +30,12 @@ Set `MONGODB_URI` for MongoDB Atlas; otherwise SQLite is used.
 
 ## Security configuration
 
-- `SKILLMATCH_API_KEY` — **set this in every deployed environment.** When set,
-  candidate CRUD and `/api/rank` require the `X-API-Key` header (candidate
-  records contain resume PII). When unset the API is open and intended for
-  local development only; `GET /health` reports the current auth mode.
+- `SKILLMATCH_API_KEY` — **set this in every deployed environment.**
+  Candidate CRUD and `/api/rank` require the `X-API-Key` header (candidate
+  records contain resume PII) and fail closed with 503 when no key is
+  configured, on MongoDB and SQLite alike. For local development only,
+  `SKILLMATCH_ALLOW_OPEN_API=1` runs those endpoints without a key; never
+  set it when deployed. `GET /health` reports the current auth mode.
 - `CORS_ORIGINS` — comma-separated browser origins allowed to call the API.
   Defaults to `http://localhost:8000`, `http://127.0.0.1:8000` and
   `https://muneeebmalik.github.io`. Wildcard CORS is never used.

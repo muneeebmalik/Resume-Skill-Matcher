@@ -28,7 +28,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="SkillMatch AI API",
     description="AI-powered resume parser and intelligent skill matching.",
-    version="0.5.0",
+    version="0.7.0",
     lifespan=lifespan,
 )
 
@@ -95,17 +95,25 @@ class GuardMiddleware(BaseHTTPMiddleware):
 app.add_middleware(GuardMiddleware)
 
 
+def _open_api_allowed() -> bool:
+    """Explicit local-development opt-out; never set this when deployed."""
+    return os.environ.get("SKILLMATCH_ALLOW_OPEN_API", "").strip().lower() in ("1", "true", "yes")
+
+
 def require_api_key(x_api_key: str = Header(default="")) -> None:
-    """Candidate records hold resume PII. When SKILLMATCH_API_KEY is set,
-    candidate CRUD + ranking require it (constant-time compare). Set it in
-    every deployed environment; unset = local-development mode only."""
+    """Candidate records hold resume PII, so candidate CRUD + ranking fail
+    closed: they need SKILLMATCH_API_KEY (constant-time compare) in every
+    environment, MongoDB or SQLite. The only way to run without a key is
+    the explicit SKILLMATCH_ALLOW_OPEN_API=1 dev flag."""
     expected = os.environ.get("SKILLMATCH_API_KEY", "").strip()
-    if not expected and db.using_mongo():
-        # A configured production DB with no key must fail closed, not serve
-        # candidate PII to the internet because an env var was forgotten.
-        raise HTTPException(status_code=503,
-                            detail="SKILLMATCH_API_KEY must be set when MONGODB_URI is configured")
-    if expected and not secrets.compare_digest(x_api_key, expected):
+    if not expected:
+        if _open_api_allowed():
+            return
+        raise HTTPException(
+            status_code=503,
+            detail="SKILLMATCH_API_KEY is not configured; set it, or set "
+                   "SKILLMATCH_ALLOW_OPEN_API=1 for local development only")
+    if not secrets.compare_digest(x_api_key, expected):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
 
@@ -148,7 +156,8 @@ class RankRequest(StrictModel):
 def health() -> dict:
     return {"status": "ok", "service": "skillmatch-ai-api", "version": app.version,
             "database": "mongodb" if db.using_mongo() else "sqlite",
-            "auth": "api-key" if os.environ.get("SKILLMATCH_API_KEY", "").strip() else "open (local dev)"}
+            "auth": ("api-key" if os.environ.get("SKILLMATCH_API_KEY", "").strip()
+                     else "open (dev flag)" if _open_api_allowed() else "locked (no API key)")}
 
 
 @app.post("/api/parse")

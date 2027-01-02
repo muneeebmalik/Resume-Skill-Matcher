@@ -196,7 +196,7 @@ def _tokenize(text: str = "") -> list[str]:
     return [w for w in words if len(w) > 2 and w not in STOPWORDS]
 
 
-def semantic_similarity(resume_text: str = "", jd_text: str = "") -> int:
+def text_similarity(resume_text: str = "", jd_text: str = "") -> int:
     """TF-IDF cosine similarity between resume and job description (0-100)."""
     import math
     from collections import Counter
@@ -208,9 +208,13 @@ def semantic_similarity(resume_text: str = "", jd_text: str = "") -> int:
     for doc in docs:
         doc_freq.update(set(doc))
 
+    # Two documents only: document frequency is 1 or 2, so idf is constant per case.
+    idf_once = math.log(3 / 2) + 1
+
     def vector(doc):
         counts = Counter(doc)
-        return {w: (c / len(doc)) * (math.log(3 / (1 + doc_freq[w])) + 1) for w, c in counts.items()}
+        return {w: (c / len(doc)) * (1 if doc_freq[w] == 2 else idf_once)
+                for w, c in counts.items()}
 
     a, b = (vector(d) for d in docs)
     dot = sum(v * b.get(w, 0) for w, v in a.items())
@@ -244,7 +248,7 @@ def resume_quality(text: str = "", parsed: dict | None = None) -> dict:
 def analyze_full(resume_text: str = "", jd_text: str = "") -> dict:
     parsed = parse_resume(resume_text)
     match = match_resume(parsed, jd_text)
-    similarity = semantic_similarity(resume_text, jd_text)
+    similarity = text_similarity(resume_text, jd_text)
     return {"parsed": parsed, "match": match, "similarity": similarity,
             "quality": resume_quality(resume_text, parsed),
             "combined": round(match["overall"] * 0.8 + similarity * 0.2)}

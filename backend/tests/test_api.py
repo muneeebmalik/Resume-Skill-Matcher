@@ -2,6 +2,9 @@ import os
 import tempfile
 
 os.environ["SKILLMATCH_DB_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
+# The API fails closed without a key; the suite runs in explicit dev mode
+# except in the tests that check the locked behaviour.
+os.environ.setdefault("SKILLMATCH_ALLOW_OPEN_API", "1")
 
 from app.main import app  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -143,8 +146,19 @@ def test_education_dates_are_not_experience_or_phone():
     assert data["phone"] is None
 
 
-def test_fail_closed_when_mongo_configured_without_api_key(monkeypatch):
-    from app import db as db_module
-    monkeypatch.setattr(db_module, "using_mongo", lambda: True)
+def test_fail_closed_without_api_key(monkeypatch):
+    # No key and no dev flag: locked, whatever database is configured.
     monkeypatch.delenv("SKILLMATCH_API_KEY", raising=False)
+    monkeypatch.delenv("SKILLMATCH_ALLOW_OPEN_API", raising=False)
     assert client.get("/api/candidates").status_code == 503
+    assert client.post("/api/rank", json={"jobDescription": JD}).status_code == 503
+    assert client.get("/health").json()["auth"] == "locked (no API key)"
+    # Stateless endpoints stay public.
+    assert client.post("/api/parse", json={"resumeText": RESUME}).status_code == 200
+
+
+def test_open_api_only_with_explicit_dev_flag(monkeypatch):
+    monkeypatch.delenv("SKILLMATCH_API_KEY", raising=False)
+    monkeypatch.setenv("SKILLMATCH_ALLOW_OPEN_API", "1")
+    assert client.get("/api/candidates").status_code == 200
+    assert client.get("/health").json()["auth"] == "open (dev flag)"
